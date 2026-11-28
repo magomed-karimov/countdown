@@ -67,6 +67,12 @@ struct SnapshotTests {
                    size: CGSize(width: 900, height: 600), name: "main")
     }
 
+    @Test func gallery() throws {
+        let (store, clock, router, _, _, _) = try makeEnvironment()
+        try render(NavigationStack { EventListView(section: .all) }.frame(maxWidth: .infinity, maxHeight: .infinity).environment(store).environment(clock).environment(router),
+                   size: CGSize(width: 760, height: 560), name: "gallery")
+    }
+
     @Test func emptyPopover() throws {
         _ = NSApplication.shared
         let container = try ModelContainer(for: Schema([EventRecord.self, AppSettings.self]),

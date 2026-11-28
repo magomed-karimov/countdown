@@ -32,6 +32,10 @@ struct PopoverView: View {
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .onTapGesture { edit(selection.event) }
+                .focusable()
+                .onKeyPress(.return) { edit(selection.event); return .handled }
+                .onKeyPress(.space) { edit(selection.event); return .handled }
+                .accessibilityAddTraits(.isButton)
                 .accessibilityAction(named: "Edit") { edit(selection.event) }
                 .accessibilityActions { actions(for: selection.event) }
                 .contextMenu { actions(for: selection.event) }
@@ -55,9 +59,10 @@ struct PopoverView: View {
             }
 
             Divider()
-            footer
+            footer(showsNewEvent: selection != nil || !upcoming.isEmpty || !past.isEmpty)
         }
         .frame(width: DS.Size.popoverWidth)
+        .background { keyboardShortcuts }
         .confirmationDialog("Delete “\(confirmDelete?.title ?? "")”?", isPresented: .init(
             get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible
         ) {
@@ -103,8 +108,22 @@ struct PopoverView: View {
         Button("Delete…", systemImage: "trash", role: .destructive) { confirmDelete = event }
     }
 
-    private var footer: some View {
+    /// ⌘, and ⌘Q must work without opening the ⚙ menu, so they're bound here.
+    private var keyboardShortcuts: some View {
+        ZStack {
+            Button("Settings") { NSApp.activate(ignoringOtherApps: true); openSettings() }
+                .keyboardShortcut(",")
+            Button("Quit") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
+        }
+        .opacity(0)
+        .frame(width: 0, height: 0)
+        .accessibilityHidden(true)
+    }
+
+    private func footer(showsNewEvent: Bool) -> some View {
         HStack(spacing: DS.Space.xs) {
+            if showsNewEvent {
             Button(action: addEvent) {
                 Label("New Event", systemImage: "plus")
                     .font(.callout.weight(.medium))
@@ -114,20 +133,19 @@ struct PopoverView: View {
             }
             .buttonStyle(HoverButtonStyle())
             .keyboardShortcut("n")
+            }
             Spacer()
             IconButton("Open Countdown (⌘O)", systemImage: "macwindow", action: openMain)
                 .keyboardShortcut("o")
             Menu {
-                Button("Settings…") {
+                Button("Settings…  ⌘,") {
                     NSApp.activate(ignoringOtherApps: true)
                     openSettings()
                 }
-                .keyboardShortcut(",")
                 Toggle("Launch at Login", isOn: Binding(
                     get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
                 Divider()
-                Button("Quit Countdown") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q")
+                Button("Quit Countdown  ⌘Q") { NSApp.terminate(nil) }
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13, weight: .medium))
@@ -175,13 +193,14 @@ private struct PopoverRow<More: View>: View {
             Button(action: open) {
                 EventRow(item: item, now: now, style: style)
                     .padding(.leading, DS.Space.s)
-                    .padding(.trailing, hovering ? DS.Space.xs : DS.Space.s)
+                    .padding(.trailing, DS.Space.xs)
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the editor")
-            if hovering {
-                more().transition(.opacity)
-            }
+            // Always laid out, only faded, so nothing shifts on hover.
+            more()
+                .opacity(hovering ? 1 : 0)
+                .allowsHitTesting(hovering)
         }
         .background(
             RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous)
@@ -232,6 +251,7 @@ private struct EmptyStateView: View {
             }
             Button("Add Event", action: addAction)
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut("n")
             Toggle("Launch at login", isOn: Binding(
                 get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
                 .toggleStyle(.checkbox)

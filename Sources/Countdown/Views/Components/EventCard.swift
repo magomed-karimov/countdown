@@ -72,7 +72,7 @@ struct EventCard<Accessory: View>: View {
                     Text(item.event.title.isEmpty ? "Untitled" : item.event.title)
                         .font(size == .hero ? .title3.weight(.semibold) : .headline)
                         .lineLimit(size == .tile ? 1 : 2)
-                    Text(size == .hero ? EventDateText.string(for: item) : EventDateText.subtitle(for: item, now: now))
+                    Text(EventDateText.subtitle(for: item, now: now))
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.92))
                         .lineLimit(1)
@@ -90,16 +90,15 @@ struct EventCard<Accessory: View>: View {
                 .lineLimit(1)
 
             if item.event.mode == .countdown, !isPast, size != .preview {
-                let fraction = ProgressCalculator.fraction(for: item.event, occurrence: item.occurrence, now: now)
-                VStack(alignment: .leading, spacing: DS.Space.xs) {
-                    CountdownProgressBar(fraction: fraction, tint: .white, track: .white.opacity(0.25),
-                                         height: size == .hero ? 6 : 4)
-                    if size == .hero, fraction >= 0.01 {
-                        Text("\(Int((fraction * 100).rounded()))% of the way there")
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.92))
-                            .accessibilityHidden(true)
-                    }
+                let remaining = ProgressCalculator.remaining(for: item.event, occurrence: item.occurrence, now: now)
+                HStack(spacing: DS.Space.s) {
+                    DrainBar(remaining: remaining, tint: .white, track: .white.opacity(0.28),
+                             width: size == .hero ? 96 : 72, height: size == .hero ? 4 : 3)
+                    Text("\(Int((remaining * 100).rounded()))% left")
+                        .font(.caption2.weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(.white.opacity(0.92))
+                        .accessibilityHidden(true)
                 }
             }
         }

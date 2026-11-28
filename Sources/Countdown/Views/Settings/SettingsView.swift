@@ -29,7 +29,7 @@ struct SettingsView: View {
                     page { calendarSection }.tabItem { Label("Calendar", systemImage: "calendar") }
                     page { data }.tabItem { Label("Data", systemImage: "externaldrive") }
                 }
-                .frame(minHeight: 360)
+                .frame(minHeight: 300, idealHeight: 340)
             case .form:
                 Form {
                     general

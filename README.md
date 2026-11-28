@@ -11,7 +11,7 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
   <img src="docs/screenshots/popover-dark.png" width="300" alt="Menu-bar popover in dark mode">
 </p>
 <p>
-  <img src="docs/screenshots/main-dark.png" width="620" alt="Main window gallery of event cards">
+  <img src="docs/screenshots/gallery-dark.png" width="620" alt="Main window gallery of event cards">
 </p>
 
 ## Features
@@ -25,7 +25,7 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
 - **Apple Calendar import** (optional): you choose the calendars, and imports update when Calendar changes. Access is requested only when you turn the option on.
 - **Reminders**: at the event time, 1 day before, 1 week before, or custom offsets. Reminder identifiers are deterministic, so a reminder is never duplicated.
 - **Settings** (tabbed, native checkboxes): launch at login (also in the popover's ⚙ menu), menu-bar display, format, default time zone, appearance, notifications, calendar sync, JSON export/import, and clear all data (with confirmation).
-- **Colored event cards** with large rounded numbers. Each card color is darkened just enough to keep white text at WCAG 4.5:1 or better, whatever color you pick.
+- **Colored event cards** with large rounded numbers and a small bar that drains as the event gets closer (also under each countdown in the lists). Each card color is darkened just enough to keep white text at WCAG 4.5:1 or better, whatever color you pick.
 - **Accessible**: the menu-bar item's title is the live countdown, so VoiceOver reads it; VoiceOver labels ("Trip, in 5 hours, 32 minutes"), full keyboard use (⌘N, ⌘O, ⌘,, ⌘Q, ⌫), Dynamic Type-friendly text styles, and system colors in light and dark mode.
 
 ## Requirements
