@@ -8,6 +8,7 @@ import CountdownCore
 final class AppEnvironment {
     let container: ModelContainer
     let clock = MinuteClock()
+    let rotation = RotationClock()
     let notifications = NotificationScheduler()
     let calendar = CalendarSync()
     let launchAtLogin = LaunchAtLogin()
@@ -33,6 +34,8 @@ final class AppEnvironment {
             _ = try? store.importJSON(data)
         }
         calendar.attach(to: store)
+        rotation.attach(to: store)
+        store.onChange = { [rotation] in rotation.wake() }
         Task { [store, notifications] in
             await notifications.refreshPermission()
             store.scheduleNotifications()
@@ -56,11 +59,19 @@ struct CountdownApp: App {
 
     /// Menu-bar text, or nil when the icon should show instead. Read in `body`,
     /// so the scene updates each minute (MinuteClock) and on every event change.
+    /// The event the menu bar shows: rotates every few seconds when enabled.
+    private var menuBarSelection: EventOccurrence? {
+        let settings = env.store.settings
+        return MenuBarRotation.current(from: env.store.events, now: env.rotation.slotDate,
+                                       interval: settings.rotationInterval)
+            .map { EventOccurrence(event: $0.event, occurrence: $0.event.occurrence(onOrAfter: env.clock.now)) }
+    }
+
     private var menuBarText: String? {
         let settings = env.store.settings
         guard settings.showCountdownInMenuBar else { return nil }
         let now = env.clock.now
-        return MenuBarText.make(env.store.menuBarSelection(now: now), now: now,
+        return MenuBarText.make(menuBarSelection, now: now,
                                 style: settings.countdownStyle, showEmoji: settings.showEmojiInMenuBar)
     }
 
@@ -69,7 +80,7 @@ struct CountdownApp: App {
         let settings = env.store.settings
         guard settings.showCountdownInMenuBar, settings.showProgressInMenuBar else { return nil }
         let now = env.clock.now
-        return MenuBarText.remaining(env.store.menuBarSelection(now: now), now: now)
+        return MenuBarText.remaining(menuBarSelection, now: now)
     }
 
     private func popover() -> some View {
@@ -78,6 +89,7 @@ struct CountdownApp: App {
             .environment(env.clock)
             .environment(env.router)
             .environment(env.launchAtLogin)
+            .environment(env.rotation)
             .modelContainer(env.container)
     }
 
@@ -86,7 +98,7 @@ struct CountdownApp: App {
         // countdown as the item's title, not just the app name.
         let text = menuBarText
         let remaining = menuBarRemaining
-        let selection = env.store.menuBarSelection(now: env.clock.now)
+        let selection = menuBarSelection
         let settings = env.store.settings
         MenuBarExtra(isInserted: .constant(text != nil)) { popover() } label: {
             if settings.menuBarStyle == .pill, let selection {

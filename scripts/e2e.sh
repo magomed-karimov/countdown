@@ -70,12 +70,18 @@ stop "$pid"
 # E2-E4: the app renders each kind of data and keeps its status item.
 # Offsets are whole units minus 30s, so rounding up to the minute gives a clean label.
 check "E2 empty state shows the icon" "$(fixture "[]")" "Countdown"
-check "E2 nearest upcoming wins" "$(fixture "[('E2E Far', 30*86400, False, 'countdown'), ('E2E Near', 2*3600-30, False, 'countdown')]")" "E2E Near 2h"
+check "E2 upcoming shown, stale past left out" "$(fixture "[('E2E Old', -30*86400, False, 'countdown'), ('E2E Near', 2*3600-30, False, 'countdown')]")" "E2E Near 2h"
 check "E3 pinned overrides nearest" "$(fixture "[('E2E Soon', 3600, False, 'countdown'), ('E2E Pinned', 10*86400-30, True, 'countdown')]")" "E2E Pinned 10d"
 check "E4 days-since event" "$(fixture "[('E2E Anniversary', -40*86400, False, 'daysSince')]")" "E2E Anniversary 40d"
 check "E4 past event" "$(fixture "[('E2E Done', -3*86400, False, 'countdown')]")" "E2E Done 3d ago"
 check "E4 under an hour" "$(fixture "[('E2E Soon', 42*60-30, False, 'countdown')]")" "E2E Soon 42m"
-check "E4 many events" "$(fixture "[('E2E %d' % i, i*3600-30, False, 'countdown') for i in range(1, 200)]")" "E2E 1 1h"
+check_prefix() { # name, fixture, expected title prefix
+  local pid got; pid=$(launch "$2"); got=$(menu_bar_title "$pid")
+  if [[ "$got" == "$3"* ]]; then echo "PASS  $1  →  \"$got\""; PASS=$((PASS+1))
+  else echo "FAIL  $1  →  got \"$got\", expected to start with \"$3\""; FAIL=$((FAIL+1)); fi
+  stop "$pid"
+}
+check_prefix "E4 many events (rotating)" "$(fixture "[('E2E %d' % i, i*3600-30, False, 'countdown') for i in range(1, 200)]")" "E2E "
 
 # E6: the default colored pill is drawn (title + countdown), not just text.
 item_width() { # $1 = fixture; width of the menu-bar item
@@ -87,6 +93,15 @@ pill=$(item_width "$(fixture "[('Anna recital', 4*3600+30*60-30, False, 'countdo
 icon=$(item_width "$(fixture "[]")")
 if (( pill >= 90 && pill <= 200 && icon < 50 )); then echo "PASS  E6 colored pill drawn (${pill}pt wide; icon ${icon}pt)"; PASS=$((PASS+1))
 else echo "FAIL  E6 pill width=$pill icon=$icon"; FAIL=$((FAIL+1)); fi
+
+# E7: with several events, the menu bar takes turns (default every 10 s).
+pid=$(launch "$(fixture "[('Rot A', 1*86400-30, False, 'countdown'), ('Rot B', 2*86400-30, False, 'countdown'), ('Rot C', 3*86400-30, False, 'countdown')]")")
+first=$(menu_bar_title "$pid")
+sleep 11
+second=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get title of menu bar item 1 of menu bar 2" 2>/dev/null || echo "?")
+stop "$pid"
+if [[ "$first" == Rot* && "$second" == Rot* && "$first" != "$second" ]]; then echo "PASS  E7 menu bar rotates  →  \"$first\" then \"$second\""; PASS=$((PASS+1))
+else echo "FAIL  E7 menu bar rotates  →  \"$first\" then \"$second\""; FAIL=$((FAIL+1)); fi
 
 # E5: no crashes or faults from any instance during the run.
 faults=$(/usr/bin/log show --start "$START" --style compact --predicate 'process == "Countdown" AND messageType == fault' 2>/dev/null | grep -c "Countdown\[" || true)

@@ -21,6 +21,8 @@ final class CountdownStore {
     @ObservationIgnored let container: ModelContainer
     @ObservationIgnored let context: ModelContext
     @ObservationIgnored private var rescheduleTask: Task<Void, Never>?
+    /// Called after any change to events or settings.
+    @ObservationIgnored var onChange: (() -> Void)?
 
     init(container: ModelContainer, notifications: NotificationScheduler) {
         self.container = container
@@ -45,6 +47,7 @@ final class CountdownStore {
         do {
             let records = try context.fetch(FetchDescriptor<EventRecord>(sortBy: [SortDescriptor(\.targetDate)]))
             events = records.map(\.value)
+            onChange?()
         } catch {
             lastError = "Couldn’t load events: \(error.localizedDescription)"
         }
@@ -157,6 +160,7 @@ final class CountdownStore {
 
     func settingsChanged() {
         try? context.save()
+        onChange?()
         applyAppearance()
         scheduleNotifications()
     }

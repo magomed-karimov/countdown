@@ -56,7 +56,7 @@ struct SnapshotTests {
     @Test func popover() throws {
         let (store, clock, router, _, _, _) = try makeEnvironment()
         try render(PopoverView().environment(store).environment(clock).environment(router)
-                    .environment(LaunchAtLogin()),
+                    .environment(LaunchAtLogin()).environment(RotationClock()),
                    size: CGSize(width: 340, height: 560), name: "popover")
     }
 
@@ -105,7 +105,7 @@ struct SnapshotTests {
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let store = CountdownStore(container: container, notifications: NotificationScheduler(client: FakeCenter()))
         try render(PopoverView().environment(store).environment(MinuteClock()).environment(Router())
-                    .environment(LaunchAtLogin()),
+                    .environment(LaunchAtLogin()).environment(RotationClock()),
                    size: CGSize(width: 340, height: 300), name: "popover-empty")
     }
 
