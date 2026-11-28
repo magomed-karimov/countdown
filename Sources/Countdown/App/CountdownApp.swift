@@ -33,6 +33,10 @@ final class AppEnvironment {
            let data = Data(base64Encoded: args[i + 1]) {
             _ = try? store.importJSON(data)
         }
+        if inMemory, let i = args.firstIndex(of: "--menubar-style"), i + 1 < args.count,
+           let style = MenuBarStylePreference(rawValue: args[i + 1]) {
+            store.settings.menuBarStyle = style
+        }
         calendar.attach(to: store)
         rotation.attach(to: store)
         store.onChange = { [rotation] in rotation.wake() }

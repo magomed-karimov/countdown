@@ -16,21 +16,56 @@ struct MenuBarItemLabel: View {
     var minTextWidth: CGFloat? = nil
 
     var body: some View {
-        HStack(spacing: 5) {
+        // Drawn as one image: MenuBarExtra ignores frames on its label, and an
+        // image is the only way to keep a fixed width while events take turns.
+        Image(nsImage: MenuBarMinimalImage.make(text: text, remaining: remaining, minTextWidth: minTextWidth))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+    }
+}
+
+/// Minimal style: optional mini bar, then emoji + countdown. Not a template
+/// image (that would turn the emoji into a grey silhouette); colors are
+/// resolved at draw time from the menu bar's own appearance instead.
+enum MenuBarMinimalImage {
+    static let gap: CGFloat = 5
+
+    static func make(text: String, remaining: Double?, minTextWidth: CGFloat?) -> NSImage {
+        let font = NSFont.menuBarFont(ofSize: 0)
+        let natural = MenuBarItemLabel.textWidth(text)
+        let textWidth = max(natural, minTextWidth ?? 0)
+        let barWidth = remaining == nil ? 0 : MenuBarProgressImage.size.width + gap
+        let size = NSSize(width: ceil(barWidth + textWidth), height: 22)
+        let image = NSImage(size: size, flipped: false) { rect in
+            // Runs when drawn, with the status item's appearance current.
+            let color = NSColor.labelColor
             if let remaining {
-                Image(nsImage: MenuBarProgressImage.make(remaining: remaining))
+                let y = (rect.height - MenuBarProgressImage.barHeight) / 2
+                let track = NSRect(x: 0.5, y: y, width: MenuBarProgressImage.size.width - 1, height: MenuBarProgressImage.barHeight)
+                let r = MenuBarProgressImage.barHeight / 2
+                color.withAlphaComponent(0.3).setFill()
+                NSBezierPath(roundedRect: track, xRadius: r, yRadius: r).fill()
+                let w = MenuBarText.fillWidth(remaining: remaining, total: Double(track.width))
+                if w > 0 {
+                    color.setFill()
+                    NSBezierPath(roundedRect: NSRect(x: track.minX, y: y, width: CGFloat(w), height: track.height),
+                                 xRadius: r, yRadius: r).fill()
+                }
             }
-            Text(text)
-                .frame(minWidth: minTextWidth)
+            let attributed = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+            let h = attributed.size().height
+            // Centered in the reserved width so rotating text doesn't jump.
+            attributed.draw(at: NSPoint(x: barWidth + (textWidth - natural) / 2, y: (rect.height - h) / 2))
+            return true
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
+        image.isTemplate = false
+        return image
     }
 }
 
 extension MenuBarItemLabel {
     /// Width of menu-bar text in the system menu-bar font.
-    static func textWidth(_ text: String) -> CGFloat {
+    nonisolated static func textWidth(_ text: String) -> CGFloat {
         ceil(NSAttributedString(string: text, attributes: [.font: NSFont.menuBarFont(ofSize: 0)]).size().width)
     }
 }
