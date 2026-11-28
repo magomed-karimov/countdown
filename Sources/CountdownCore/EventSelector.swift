@@ -112,6 +112,13 @@ public enum ProgressCalculator {
     }
 }
 
+public extension ProgressCalculator {
+    /// Time left as a fraction (1 → 0), for bars that drain toward the event.
+    static func remaining(for event: CountdownEvent, occurrence: Date, now: Date) -> Double {
+        1 - fraction(for: event, occurrence: occurrence, now: now)
+    }
+}
+
 public enum MinuteTicker {
     /// The next wall-clock minute boundary strictly after `date`.
     public static func nextBoundary(after date: Date) -> Date {

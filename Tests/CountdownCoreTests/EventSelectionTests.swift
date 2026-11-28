@@ -119,3 +119,21 @@ struct MinuteTickerTests {
         #expect(MinuteTicker.nextBoundary(after: date(2026, 3, 10, 9, 0, 0).addingTimeInterval(0.5)) == date(2026, 3, 10, 9, 1, 0))
     }
 }
+
+@Suite("Remaining progress")
+struct RemainingProgressTests {
+    let now = date(2026, 3, 10, 12)
+
+    @Test func remainingIsTheComplementOfElapsedAndDrains() {
+        let e = makeEvent(target: date(2026, 3, 11, 12), startDate: date(2026, 3, 9, 12))
+        #expect(abs(ProgressCalculator.remaining(for: e, occurrence: e.targetDate, now: now) - 0.5) < 0.0001)
+        let later = ProgressCalculator.remaining(for: e, occurrence: e.targetDate, now: date(2026, 3, 11, 0))
+        #expect(abs(later - 0.25) < 0.0001)
+    }
+
+    @Test func remainingIsZeroAtOrAfterTheEventAndOneBeforeStart() {
+        let e = makeEvent(target: date(2026, 3, 11, 12), startDate: date(2026, 3, 9, 12))
+        #expect(ProgressCalculator.remaining(for: e, occurrence: e.targetDate, now: date(2026, 3, 12)) == 0)
+        #expect(ProgressCalculator.remaining(for: e, occurrence: e.targetDate, now: date(2026, 3, 1)) == 1)
+    }
+}

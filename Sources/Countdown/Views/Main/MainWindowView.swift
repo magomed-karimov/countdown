@@ -185,7 +185,7 @@ struct EventListView: View {
                             isPresented: .init(get: { !confirmDelete.isEmpty }, set: { if !$0 { confirmDelete = [] } }),
                             titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                withAnimation { store.delete(confirmDelete) }
+                store.delete(confirmDelete)
                 selection.subtract(confirmDelete)
                 confirmDelete = []
             }
@@ -216,7 +216,7 @@ struct EventListView: View {
         if events.count == 1, let e = events.first {
             Button("Edit…", systemImage: "pencil") { router.editing = e }
             Button(e.isPinned ? "Unpin from Menu Bar" : "Pin to Menu Bar", systemImage: e.isPinned ? "pin.slash" : "pin") {
-                withAnimation { store.togglePin(e.id) }
+                store.togglePin(e.id)
             }
             Button("Duplicate", systemImage: "plus.square.on.square") { store.duplicate(e.id) }
             Divider()
@@ -224,7 +224,7 @@ struct EventListView: View {
         if !events.isEmpty {
             let allArchived = events.allSatisfy(\.isArchived)
             Button(allArchived ? "Unarchive" : "Archive", systemImage: allArchived ? "tray.and.arrow.up" : "archivebox") {
-                withAnimation { events.forEach { store.setArchived($0.id, !allArchived) } }
+                events.forEach { store.setArchived($0.id, !allArchived) }
             }
             Button("Delete…", systemImage: "trash", role: .destructive) { confirmDelete = ids }
         }
@@ -244,14 +244,6 @@ private struct MainRow: View {
                 .frame(width: 8, height: 8)
                 .accessibilityHidden(true)
             EventRow(item: item, now: now, style: style)
-            if item.event.mode == .countdown, item.occurrence > now {
-                CountdownProgressBar(
-                    fraction: ProgressCalculator.fraction(for: item.event, occurrence: item.occurrence, now: now),
-                    tint: Color(hex: item.event.colorHex))
-                    .frame(width: 64)
-            } else {
-                Color.clear.frame(width: 64, height: 4)
-            }
         }
         .padding(.vertical, DS.Space.xxs)
     }

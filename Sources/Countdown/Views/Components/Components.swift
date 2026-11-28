@@ -56,6 +56,32 @@ struct CountdownProgressBar: View {
     }
 }
 
+/// Small bar showing the time left: full when the countdown starts, draining
+/// toward the event (like a fuse), rather than filling up.
+struct DrainBar: View {
+    let remaining: Double
+    var tint: Color
+    var track: Color = Color.primary.opacity(0.1)
+    var width: CGFloat = 40
+    var height: CGFloat = 3
+
+    var body: some View {
+        let r = min(1, max(0, remaining))
+        Capsule()
+            .fill(track)
+            .frame(width: width, height: height)
+            .overlay(alignment: .leading) {
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(r > 0 ? height : 0, width * r), height: height)
+            }
+            .motion(DS.Motion.change, value: r)
+            .accessibilityElement()
+            .accessibilityLabel("Time left")
+            .accessibilityValue("\(Int((r * 100).rounded())) percent remaining")
+    }
+}
+
 /// The event's emoji, shown as content (never as a UI icon).
 struct EventEmoji: View {
     let emoji: String
@@ -95,6 +121,7 @@ struct EventRow: View {
     let item: EventOccurrence
     let now: Date
     var style: CountdownStyle = .compact
+    var showsDrain = true
 
     private var isPast: Bool { item.event.mode == .countdown && item.occurrence < now }
 
@@ -118,6 +145,7 @@ struct EventRow: View {
             }
             .layoutPriority(1)
             Spacer(minLength: DS.Space.s)
+            VStack(alignment: .trailing, spacing: 3) {
             Text(item.label(now: now, style: style))
                 .font(.callout.weight(.semibold))
                 .fontDesign(.rounded)
@@ -129,6 +157,12 @@ struct EventRow: View {
                 .padding(.horizontal, DS.Space.s)
                 .padding(.vertical, 3)
                 .background(Color(hex: item.event.colorHex).opacity(isPast ? 0.0 : 0.14), in: Capsule())
+            if showsDrain, item.event.mode == .countdown, !isPast {
+                DrainBar(remaining: ProgressCalculator.remaining(for: item.event, occurrence: item.occurrence, now: now),
+                         tint: Color(hex: ColorContrast.cardBase(for: item.event.colorHex)), width: 32, height: 3)
+                    .padding(.trailing, DS.Space.s)
+            }
+            }
         }
         .padding(.vertical, DS.Space.xs)
         .contentShape(Rectangle())
