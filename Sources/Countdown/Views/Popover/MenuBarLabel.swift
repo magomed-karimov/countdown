@@ -7,7 +7,10 @@ struct MenuBarLabel: View {
     @Environment(CountdownStore.self) private var store
     @Environment(MinuteClock.self) private var clock
 
-    var body: some View {
+    var body: some View { content }
+
+    @ViewBuilder
+    private var content: some View {
         let now = clock.now
         let settings = store.settings
         if settings.showCountdownInMenuBar, let selection = store.menuBarSelection(now: now) {

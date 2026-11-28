@@ -75,6 +75,13 @@ struct EventTransferTests {
         #expect(back == [e])
     }
 
+    @Test func keepsMillisecondPrecision() throws {
+        let t = Date(timeIntervalSince1970: 1_800_000_000.123)
+        let e = makeEvent(target: t, createdAt: t, updatedAt: t)
+        let back = try EventTransfer.import(EventTransfer.export([e]))
+        #expect(abs(back[0].updatedAt.timeIntervalSince(t)) < 0.001)
+    }
+
     @Test func rejectsGarbageAndUnknownVersion() {
         #expect(throws: EventTransfer.TransferError.self) { try EventTransfer.import(Data("nope".utf8)) }
         let future = Data(#"{"version":99,"exportedAt":"2026-01-01T00:00:00Z","events":[]}"#.utf8)
