@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [[ "${SKIP_BUILD:-0}" == 1 ]] || scripts/build-app.sh >/dev/null
-APP="$PWD/build/Countdown.app"
+APP="${COUNTDOWN_BUILD_DIR:-$HOME/Library/Caches/countdown-build}/Countdown.app"
 BIN="$APP/Contents/MacOS/Countdown"
 PASS=0; FAIL=0
 

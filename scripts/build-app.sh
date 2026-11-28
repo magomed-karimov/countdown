@@ -7,7 +7,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG=release
-APP=build/Countdown.app
+# Assemble outside ~/Documents: iCloud Drive (File Provider) keeps adding Finder
+# attributes to bundles there, and codesign refuses to sign them.
+OUT_DIR="${COUNTDOWN_BUILD_DIR:-$HOME/Library/Caches/countdown-build}"
+mkdir -p "$OUT_DIR"
+APP="$OUT_DIR/Countdown.app"
 SIGN_ID="${SIGN_ID:--}"   # "-" = ad-hoc. Set SIGN_ID="Developer ID Application: …" to sign for distribution.
 
 swift build -c "$CONFIG" --product Countdown
@@ -29,7 +33,11 @@ codesign --verify --strict "$APP"
 echo "Built $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
-  pkill -x Countdown 2>/dev/null || true
+  # Quit a running copy and wait for it to exit before replacing it.
+  if pid=$(pgrep -x Countdown); then
+    kill $pid 2>/dev/null || true
+    for _ in $(seq 1 20); do kill -0 $pid 2>/dev/null || break; sleep 0.25; done
+  fi
   rm -rf /Applications/Countdown.app
   cp -R "$APP" /Applications/Countdown.app
   open /Applications/Countdown.app
