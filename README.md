@@ -19,7 +19,7 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
 
 ## Features
 
-- **Menu-bar pill** for your next event: its title and countdown in a pill tinted with the event's color, filled with the time left and draining as it gets closer (text stays at 4.5:1 contrast on any color). A minimal emoji + countdown style is in Settings. updated on each minute boundary and right after sleep, clock or time-zone changes. The nearest upcoming event is shown by default; **pin** an event to always show it.
+- **Menu-bar pill** for your next event: its title and countdown in a pill tinted with the event's color, filled with the time left and draining as it gets closer (text stays at 4.5:1 contrast on any color). A minimal emoji + countdown style is in Settings. It updates on each minute boundary and right after sleep, clock or time-zone changes. The nearest upcoming event is shown by default; **pin** an event to always show it.
 - **Compact formats**: `86d` (more than 7 days), `6d 4h` (7 days or fewer), `5h 32m` (under 24 h), `42m` (under 1 h), `Today` (all-day events on their day, or events that already started today), `3d ago` (past). There are also *Detailed* and *Custom* templates (`{d}d {h}h {m}m`).
 - **Recurring events**: daily, weekly, monthly or yearly, every *N* units. Each occurrence is computed from the original date in the event's own time zone, so the wall-clock time stays the same across DST. Jan 31 → Feb 28 → Mar 31, and Feb 29 → Feb 28 in non-leap years.
 - **Days since** mode for anniversaries and milestones.
