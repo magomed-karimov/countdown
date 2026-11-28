@@ -93,3 +93,29 @@ struct MenuBarTextTests {
         #expect(MenuBarText.make(EventOccurrence(event: e, occurrence: e.targetDate), now: now, style: .compact, showEmoji: false) == "40d")
     }
 }
+
+@Suite("MenuBarText progress")
+struct MenuBarProgressTests {
+    let now = date(2026, 3, 10, 12)
+
+    @Test func upcomingCountdownHasRemaining() {
+        let e = makeEvent(target: date(2026, 3, 11, 12), startDate: date(2026, 3, 9, 12))
+        let r = MenuBarText.remaining(EventOccurrence(event: e, occurrence: e.targetDate), now: now)
+        #expect(r != nil && abs(r! - 0.5) < 0.0001)
+    }
+
+    @Test func noBarForPastDaysSinceOrNothing() {
+        let past = makeEvent(target: date(2026, 3, 1))
+        #expect(MenuBarText.remaining(EventOccurrence(event: past, occurrence: past.targetDate), now: now) == nil)
+        let since = makeEvent(target: date(2026, 1, 1), mode: .daysSince)
+        #expect(MenuBarText.remaining(EventOccurrence(event: since, occurrence: since.targetDate), now: now) == nil)
+        #expect(MenuBarText.remaining(nil, now: now) == nil)
+    }
+
+    @Test func fillWidthIsProportionalAndVisibleUntilTheEnd() {
+        #expect(MenuBarText.fillWidth(remaining: 0.5, total: 16) == 8)
+        #expect(MenuBarText.fillWidth(remaining: 0.001, total: 16) == 1.5) // never vanishes before the event
+        #expect(MenuBarText.fillWidth(remaining: 0, total: 16) == 0)
+        #expect(MenuBarText.fillWidth(remaining: 2, total: 16) == 16)
+    }
+}

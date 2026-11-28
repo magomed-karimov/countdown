@@ -32,6 +32,7 @@ enum FormatPreference: String, CaseIterable, Identifiable, Sendable {
 final class AppSettings {
     var showCountdownInMenuBar: Bool = true
     var showEmojiInMenuBar: Bool = true
+    var showProgressInMenuBar: Bool = true
     var formatRaw: String = FormatPreference.compact.rawValue
     var customTemplate: String = CountdownStyle.defaultCustomTemplate
     var defaultTimeZoneID: String = TimeZone.current.identifier

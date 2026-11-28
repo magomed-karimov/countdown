@@ -138,14 +138,16 @@ struct PopoverView: View {
             IconButton("Open Countdown (⌘O)", systemImage: "macwindow", action: openMain)
                 .keyboardShortcut("o")
             Menu {
-                Button("Settings…  ⌘,") {
+                Button("Settings…") {
                     NSApp.activate(ignoringOtherApps: true)
                     openSettings()
                 }
+                .keyboardShortcut(",")
                 Toggle("Launch at Login", isOn: Binding(
                     get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
                 Divider()
-                Button("Quit Countdown  ⌘Q") { NSApp.terminate(nil) }
+                Button("Quit Countdown") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13, weight: .medium))
@@ -189,16 +191,18 @@ private struct PopoverRow<More: View>: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 0) {
-            Button(action: open) {
-                EventRow(item: item, now: now, style: style)
-                    .padding(.leading, DS.Space.s)
-                    .padding(.trailing, DS.Space.xs)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens the editor")
-            // Always laid out, only faded, so nothing shifts on hover.
+        Button(action: open) {
+            EventRow(item: item, now: now, style: style)
+                .padding(.horizontal, DS.Space.s)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the editor")
+        // The ••• floats over the trailing edge on hover, so rows stay aligned
+        // with the card above and nothing shifts.
+        .overlay(alignment: .trailing) {
             more()
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DS.Radius.s, style: .continuous))
+                .padding(.trailing, DS.Space.xs)
                 .opacity(hovering ? 1 : 0)
                 .allowsHitTesting(hovering)
         }

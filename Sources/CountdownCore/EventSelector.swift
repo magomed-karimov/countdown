@@ -135,4 +135,18 @@ public enum MenuBarText {
         let emoji = selection.event.emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         return showEmoji && !emoji.isEmpty ? "\(emoji) \(label)" : label
     }
+
+    /// Time left (1 → 0) for the menu-bar mini bar; nil when no bar should show.
+    public static func remaining(_ selection: EventOccurrence?, now: Date) -> Double? {
+        guard let s = selection, s.event.mode == .countdown, s.occurrence > now else { return nil }
+        return ProgressCalculator.remaining(for: s.event, occurrence: s.occurrence, now: now)
+    }
+
+    /// Filled width of the mini bar. Keeps a sliver visible until the event so it
+    /// never looks empty early.
+    public static func fillWidth(remaining: Double, total: Double, minimum: Double = 1.5) -> Double {
+        let r = min(1, max(0, remaining))
+        guard r > 0 else { return 0 }
+        return max(minimum, total * r)
+    }
 }
