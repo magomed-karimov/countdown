@@ -119,3 +119,18 @@ struct MenuBarProgressTests {
         #expect(MenuBarText.fillWidth(remaining: 2, total: 16) == 16)
     }
 }
+
+@Suite("MenuBarText pill title")
+struct PillTitleTests {
+    @Test func shortTitlesAreKept() {
+        #expect(MenuBarText.pillTitle("Anna's recital") == "Anna's recital")
+    }
+    @Test func longTitlesAreShortenedWithEllipsis() {
+        let t = MenuBarText.pillTitle("Quarterly planning offsite in Lisbon with the team", maxLength: 20)
+        #expect(t.count <= 20 && t.count >= 18)
+        #expect(t.hasSuffix("…"))
+    }
+    @Test func whitespaceIsTrimmed() {
+        #expect(MenuBarText.pillTitle("  Trip  ") == "Trip")
+    }
+}

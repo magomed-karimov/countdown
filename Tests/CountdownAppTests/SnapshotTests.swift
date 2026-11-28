@@ -69,19 +69,28 @@ struct SnapshotTests {
 
     @Test func menuBar() throws {
         _ = NSApplication.shared
-        let strip = HStack(spacing: 14) {
-            Spacer()
-            Image(systemName: "wifi")
-            Image(systemName: "battery.75")
-            MenuBarItemLabel(text: "✈️ 6d 4h", remaining: 0.24)
-            MenuBarItemLabel(text: "🎂 65d", remaining: 0.9)
-            Text("Sat 28 Nov  11:52")
+        // One menu-bar item per strip (the app only ever shows one), in a few event colors.
+        let samples: [(String, String, Double, String)] = [
+            ("Anna’s recital", "4h 30m", 0.35, "#30B94D"),
+            ("Trip to Lisbon", "6d 4h", 0.24, "#0A84FF"),
+            ("Mum’s birthday", "65d", 0.82, "#FF375F"),
+            ("Product launch", "86d", 0.95, "#5E5CE6"),
+        ]
+        let strips = VStack(spacing: 6) {
+            ForEach(samples, id: \.0) { s in
+                HStack(spacing: 14) {
+                    Spacer()
+                    Image(systemName: "wifi")
+                    MenuBarPillLabel(title: s.0, countdown: s.1, remaining: s.2, colorHex: s.3)
+                    Text("Sat 28 Nov  11:52")
+                }
+                .font(.system(size: 13, weight: .medium))
+                .padding(.horizontal, 12)
+                .frame(height: 24)
+                .background(.bar)
+            }
         }
-        .font(.system(size: 13, weight: .medium))
-        .padding(.horizontal, 12)
-        .frame(height: 24)
-        .background(.bar)
-        try render(strip, size: CGSize(width: 520, height: 24), name: "menubar")
+        try render(strips, size: CGSize(width: 440, height: 4 * 24 + 3 * 6), name: "menubar")
     }
 
     @Test func gallery() throws {

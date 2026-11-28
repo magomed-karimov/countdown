@@ -14,6 +14,17 @@ enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum MenuBarStylePreference: String, CaseIterable, Identifiable, Sendable {
+    case pill, minimal
+    var id: String { rawValue }
+    var displayName: String {
+        switch self {
+        case .pill: "Colored pill (title + countdown)"
+        case .minimal: "Minimal (emoji + countdown)"
+        }
+    }
+}
+
 enum FormatPreference: String, CaseIterable, Identifiable, Sendable {
     case compact, detailed, custom
     var id: String { rawValue }
@@ -33,6 +44,7 @@ final class AppSettings {
     var showCountdownInMenuBar: Bool = true
     var showEmojiInMenuBar: Bool = true
     var showProgressInMenuBar: Bool = true
+    var menuBarStyleRaw: String = MenuBarStylePreference.pill.rawValue
     var formatRaw: String = FormatPreference.compact.rawValue
     var customTemplate: String = CountdownStyle.defaultCustomTemplate
     var defaultTimeZoneID: String = TimeZone.current.identifier
@@ -50,6 +62,11 @@ final class AppSettings {
     var format: FormatPreference {
         get { FormatPreference(rawValue: formatRaw) ?? .compact }
         set { formatRaw = newValue.rawValue }
+    }
+
+    var menuBarStyle: MenuBarStylePreference {
+        get { MenuBarStylePreference(rawValue: menuBarStyleRaw) ?? .pill }
+        set { menuBarStyleRaw = newValue.rawValue }
     }
 
     var appearance: AppearancePreference {

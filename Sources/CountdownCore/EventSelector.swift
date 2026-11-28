@@ -136,6 +136,13 @@ public enum MenuBarText {
         return showEmoji && !emoji.isEmpty ? "\(emoji) \(label)" : label
     }
 
+    /// Event title for the menu-bar pill, shortened so the menu bar stays tidy.
+    public static func pillTitle(_ title: String, maxLength: Int = 22) -> String {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count > maxLength, maxLength > 1 else { return t }
+        return String(t.prefix(maxLength - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
     /// Time left (1 → 0) for the menu-bar mini bar; nil when no bar should show.
     public static func remaining(_ selection: EventOccurrence?, now: Date) -> Double? {
         guard let s = selection, s.event.mode == .countdown, s.occurrence > now else { return nil }

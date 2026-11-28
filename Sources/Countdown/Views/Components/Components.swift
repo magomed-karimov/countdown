@@ -156,7 +156,7 @@ struct EventRow: View {
                 .fixedSize()
                 .padding(.horizontal, DS.Space.s)
                 .padding(.vertical, 3)
-                .background(Color(hex: item.event.colorHex).opacity(isPast ? 0.0 : 0.14), in: Capsule())
+                .background(isPast ? Color.primary.opacity(0.06) : Color(hex: item.event.colorHex).opacity(0.14), in: Capsule())
             if showsDrain, item.event.mode == .countdown, !isPast {
                 DrainBar(remaining: ProgressCalculator.remaining(for: item.event, occurrence: item.occurrence, now: now),
                          tint: Color(hex: ColorContrast.cardBase(for: item.event.colorHex)), width: 32, height: 3)
