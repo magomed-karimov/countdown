@@ -134,3 +134,14 @@ struct DateInputEdgeTests {
         #expect(next?.date == date(2029, 2, 28, 18, 30))
     }
 }
+
+@Suite("DateInput consistency")
+struct DateInputConsistencyTests {
+    @Test func typedNextWeekMatchesTheChip() {
+        let now = date(2026, 3, 10, 9, 0)
+        let keep = date(2026, 3, 10, 18, 30)
+        let typed = DateInput.parse("next week", now: now, timeZone: TZ.utc, keepingTimeOf: keep)?.date
+        let chip = DateInput.quickPicks(now: now, timeZone: TZ.utc, keepingTimeOf: keep).first { $0.title == "Next week" }?.date
+        #expect(typed != nil && typed == chip)
+    }
+}

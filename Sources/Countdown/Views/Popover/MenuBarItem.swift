@@ -57,10 +57,11 @@ struct MenuBarPillLabel: View {
     let countdown: String
     let remaining: Double?
     let colorHex: String
+    var minWidth: CGFloat? = nil
 
     var body: some View {
         Image(nsImage: MenuBarPillImage.make(title: title, countdown: countdown,
-                                             remaining: remaining, colorHex: colorHex))
+                                             remaining: remaining, colorHex: colorHex, minWidth: minWidth))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(title) \(countdown)")
     }
@@ -71,18 +72,29 @@ enum MenuBarPillImage {
     static let horizontalPadding: CGFloat = 9
     static let gap: CGFloat = 6
 
-    static func make(title: String, countdown: String, remaining: Double?, colorHex: String) -> NSImage {
+    static func attributes(_ color: NSColor) -> (title: [NSAttributedString.Key: Any], count: [NSAttributedString.Key: Any]) {
+        ([.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: color],
+         [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold), .foregroundColor: color])
+    }
+
+    /// Width the pill needs for this text.
+    static func naturalWidth(title: String, countdown: String) -> CGFloat {
+        let a = attributes(.black)
+        let t = title.isEmpty ? 0 : NSAttributedString(string: title, attributes: a.title).size().width + gap
+        return ceil(horizontalPadding * 2 + t + NSAttributedString(string: countdown, attributes: a.count).size().width)
+    }
+
+    static func make(title: String, countdown: String, remaining: Double?, colorHex: String,
+                     minWidth: CGFloat? = nil) -> NSImage {
         let colors = ColorContrast.pillColors(for: colorHex)
         let textColor = NSColor(hexString: colors.text)
-        let titleAttrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: textColor]
-        let countAttrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold), .foregroundColor: textColor]
+        let (titleAttrs, countAttrs) = attributes(textColor)
         let titleString = NSAttributedString(string: title, attributes: titleAttrs)
         let countString = NSAttributedString(string: countdown, attributes: countAttrs)
         let titleSize = title.isEmpty ? .zero : titleString.size()
         let countSize = countString.size()
-        let width = ceil(horizontalPadding * 2 + titleSize.width + (title.isEmpty ? 0 : gap) + countSize.width)
+        let natural = ceil(horizontalPadding * 2 + titleSize.width + (title.isEmpty ? 0 : gap) + countSize.width)
+        let width = max(natural, minWidth ?? 0)
         let size = NSSize(width: width, height: height)
 
         let image = NSImage(size: size, flipped: false) { rect in
@@ -99,7 +111,8 @@ enum MenuBarPillImage {
                     NSGraphicsContext.restoreGraphicsState()
                 }
             }
-            var x = horizontalPadding
+            // Center the text when the pill is wider than it needs (rotation keeps widths equal).
+            var x = horizontalPadding + (width - natural) / 2
             if !title.isEmpty {
                 titleString.draw(at: NSPoint(x: x, y: (rect.height - titleSize.height) / 2))
                 x += titleSize.width + gap

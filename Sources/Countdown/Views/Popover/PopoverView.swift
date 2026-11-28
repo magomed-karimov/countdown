@@ -17,7 +17,7 @@ struct PopoverView: View {
         let now = clock.now
         let groups = store.groups(now: now)
         // The same event the menu bar shows; it stays put while the popover is open.
-        let selection = MenuBarRotation.current(from: store.events, now: rotation.slotDate,
+        let selection = MenuBarRotation.current(from: store.events, now: now, slotDate: rotation.slotDate,
                                                 interval: store.settings.rotationInterval)
             .map { EventOccurrence(event: $0.event, occurrence: $0.event.occurrence(onOrAfter: now)) }
         let style = store.settings.countdownStyle

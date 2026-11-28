@@ -107,3 +107,27 @@ struct RotationRuleTests {
         }
     }
 }
+
+@Suite("MenuBarRotation with a paused slot")
+struct RotationPausedTests {
+    @Test func passedEventDropsOutEvenWhenTheSlotIsFrozen() {
+        let start = date(2026, 3, 10, 9)
+        let a = makeEvent(title: "A", target: date(2026, 3, 10, 10))   // in 1 h
+        let b = makeEvent(title: "B", target: date(2026, 3, 11, 12))
+        let c = makeEvent(title: "C", target: date(2026, 3, 12, 9))
+        // Slot frozen at start (paused), but it's now the next day: A has passed.
+        // (Earlier the same day it still counts, shown as "Today", by design.)
+        let later = date(2026, 3, 11, 9)
+        for slot in stride(from: 0.0, to: 60, by: 10) {
+            let shown = MenuBarRotation.current(from: [a, b, c], now: later, slotDate: start.addingTimeInterval(slot), interval: 10)
+            #expect(shown?.event.title != "A")
+        }
+    }
+
+    @Test func rotationOffFollowsTheClock() {
+        let a = makeEvent(title: "A", target: date(2026, 3, 10, 10))
+        let b = makeEvent(title: "B", target: date(2026, 3, 11, 9))
+        let later = date(2026, 3, 11, 0) // A was yesterday
+        #expect(MenuBarRotation.current(from: [a, b], now: later, slotDate: date(2026, 3, 10, 9), interval: nil)?.event.title == "B")
+    }
+}

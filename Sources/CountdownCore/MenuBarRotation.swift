@@ -43,10 +43,17 @@ public enum MenuBarRotation {
     /// The event to show now. `interval == nil` turns rotation off and returns
     /// the usual single selection (the first candidate).
     public static func current(from events: [CountdownEvent], now: Date, interval: Double?) -> EventOccurrence? {
+        current(from: events, now: now, slotDate: now, interval: interval)
+    }
+
+    /// `now` decides which events are eligible (so a passed event drops out on
+    /// the next minute tick even while rotation is paused); `slotDate` only
+    /// decides whose turn it is.
+    public static func current(from events: [CountdownEvent], now: Date, slotDate: Date, interval: Double?) -> EventOccurrence? {
         guard let interval else { return EventSelector.menuBarSelection(from: events, now: now) }
         let list = candidates(from: events, now: now)
         guard list.count > 1 else { return list.first }
-        let slot = Int(floor(now.timeIntervalSinceReferenceDate / clampedInterval(interval)))
+        let slot = Int(floor(slotDate.timeIntervalSinceReferenceDate / clampedInterval(interval)))
         return list[((slot % list.count) + list.count) % list.count]
     }
 

@@ -95,13 +95,17 @@ if (( pill >= 90 && pill <= 200 && icon < 50 )); then echo "PASS  E6 colored pil
 else echo "FAIL  E6 pill width=$pill icon=$icon"; FAIL=$((FAIL+1)); fi
 
 # E7: with several events, the menu bar takes turns (default every 10 s).
-pid=$(launch "$(fixture "[('Rot A', 1*86400-30, False, 'countdown'), ('Rot B', 2*86400-30, False, 'countdown'), ('Rot C', 3*86400-30, False, 'countdown')]")")
+pid=$(launch "$(fixture "[('Rot A', 1*86400-30, False, 'countdown'), ('Rot Bee longer title', 2*86400-30, False, 'countdown'), ('Rot C', 3*86400-30, False, 'countdown')]")")
 first=$(menu_bar_title "$pid")
+w1=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get item 1 of (get size of menu bar item 1 of menu bar 2)" 2>/dev/null || echo 0)
 sleep 11
 second=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get title of menu bar item 1 of menu bar 2" 2>/dev/null || echo "?")
+w2=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get item 1 of (get size of menu bar item 1 of menu bar 2)" 2>/dev/null || echo 0)
 stop "$pid"
 if [[ "$first" == Rot* && "$second" == Rot* && "$first" != "$second" ]]; then echo "PASS  E7 menu bar rotates  →  \"$first\" then \"$second\""; PASS=$((PASS+1))
 else echo "FAIL  E7 menu bar rotates  →  \"$first\" then \"$second\""; FAIL=$((FAIL+1)); fi
+if [[ "$w1" == "$w2" && "$w1" -gt 0 ]]; then echo "PASS  E7 width stays put while rotating (${w1}pt)"; PASS=$((PASS+1))
+else echo "FAIL  E7 width changed while rotating ($w1 → $w2)"; FAIL=$((FAIL+1)); fi
 
 # E5: no crashes or faults from any instance during the run.
 faults=$(/usr/bin/log show --start "$START" --style compact --predicate 'process == "Countdown" AND messageType == fault' 2>/dev/null | grep -c "Countdown\[" || true)
