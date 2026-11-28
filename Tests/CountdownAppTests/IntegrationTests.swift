@@ -141,4 +141,36 @@ struct IntegrationTests {
         store.upsert([], removingIDs: [imported.id])
         #expect(store.events.isEmpty)
     }
+
+    @Test func rotationSettingPersistsAndDrivesTheMenuBarSelection() throws {
+        store.save(event("A", inDays: 1))
+        store.save(event("B", inDays: 2))
+        store.save(event("C", inDays: 3))
+        let t0 = MenuBarRotation.slotStart(for: .now, interval: 10).addingTimeInterval(1)
+        let shown = (0..<3).compactMap {
+            MenuBarRotation.current(from: store.events, now: t0.addingTimeInterval(Double($0) * 10),
+                                    interval: store.settings.rotationInterval)?.event.title
+        }
+        #expect(Set(shown) == ["A", "B", "C"])
+
+        store.settings.rotateMenuBar = false
+        store.settingsChanged()
+        let rows = try store.context.fetch(FetchDescriptor<AppSettings>())
+        #expect(rows.first?.rotateMenuBar == false)
+        let fixed = (0..<3).compactMap {
+            MenuBarRotation.current(from: store.events, now: t0.addingTimeInterval(Double($0) * 10),
+                                    interval: store.settings.rotationInterval)?.event.title
+        }
+        #expect(fixed == ["A", "A", "A"])
+    }
+
+    @Test func typedDateIsSavedAndListed() {
+        var e = event("Dinner", inDays: 30)
+        let parsed = DateInput.parse("in 2 weeks", now: .now, timeZone: e.timeZone, keepingTimeOf: e.targetDate)!
+        e.targetDate = parsed.date
+        #expect(store.save(e))
+        let saved = store.event(id: e.id)!
+        #expect(abs(saved.targetDate.timeIntervalSince(parsed.date)) < 1)
+        #expect(store.groups(now: .now).upcoming.contains { $0.id == e.id })
+    }
 }

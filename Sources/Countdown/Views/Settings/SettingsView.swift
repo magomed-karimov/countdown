@@ -49,6 +49,8 @@ struct SettingsView: View {
         .onChange(of: settings.showEmojiInMenuBar) { store.settingsChanged() }
         .onChange(of: settings.showProgressInMenuBar) { store.settingsChanged() }
         .onChange(of: settings.menuBarStyleRaw) { store.settingsChanged() }
+        .onChange(of: settings.rotateMenuBar) { store.settingsChanged() }
+        .onChange(of: settings.rotationSeconds) { store.settingsChanged() }
         .onChange(of: settings.defaultTimeZoneID) { store.settingsChanged() }
         .onChange(of: settings.defaultReminderMinutes) { store.settingsChanged() }
         .onChange(of: settings.calendarLookaheadDays) { store.settingsChanged(); calendar.sync() }
@@ -127,6 +129,15 @@ struct SettingsView: View {
                    isOn: $settings.showProgressInMenuBar)
                 .toggleStyle(.checkbox)
                 .disabled(!settings.showCountdownInMenuBar)
+            Toggle("Take turns showing each event", isOn: $settings.rotateMenuBar)
+                .toggleStyle(.checkbox)
+                .disabled(!settings.showCountdownInMenuBar)
+            if settings.rotateMenuBar {
+                Picker("Switch every", selection: $settings.rotationSeconds) {
+                    ForEach([5, 10, 15, 30, 60], id: \.self) { Text("\($0) seconds").tag($0) }
+                }
+                .disabled(!settings.showCountdownInMenuBar)
+            }
             Picker("Format", selection: $settings.formatRaw) {
                 ForEach(FormatPreference.allCases) { Text($0.displayName).tag($0.rawValue) }
             }
@@ -145,6 +156,9 @@ struct SettingsView: View {
         } footer: {
             if settings.format == .custom {
                 Text("Use {d} days, {h} hours, {m} minutes, or {D} {H} {M} for two digits.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if settings.rotateMenuBar && settings.showCountdownInMenuBar {
+                Text("Upcoming events take turns; pinned events take turns among themselves. Pauses while the popover is open or VoiceOver is on.")
                     .font(.caption).foregroundStyle(.secondary)
             } else if !settings.showCountdownInMenuBar {
                 Text("Only the hourglass icon is shown.").font(.caption).foregroundStyle(.secondary)

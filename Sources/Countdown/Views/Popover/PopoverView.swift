@@ -7,6 +7,7 @@ struct PopoverView: View {
     @Environment(MinuteClock.self) private var clock
     @Environment(Router.self) private var router
     @Environment(LaunchAtLogin.self) private var launchAtLogin
+    @Environment(RotationClock.self) private var rotation
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -15,7 +16,10 @@ struct PopoverView: View {
     var body: some View {
         let now = clock.now
         let groups = store.groups(now: now)
-        let selection = store.menuBarSelection(now: now)
+        // The same event the menu bar shows; it stays put while the popover is open.
+        let selection = MenuBarRotation.current(from: store.events, now: rotation.slotDate,
+                                                interval: store.settings.rotationInterval)
+            .map { EventOccurrence(event: $0.event, occurrence: $0.event.occurrence(onOrAfter: now)) }
         let style = store.settings.countdownStyle
         let upcoming = Array(groups.upcoming.filter { $0.id != selection?.id }.prefix(5))
         let past = Array(groups.past.filter { $0.id != selection?.id }.prefix(3))
@@ -63,6 +67,8 @@ struct PopoverView: View {
         }
         .frame(width: DS.Size.popoverWidth)
         .background { keyboardShortcuts }
+        .onAppear { rotation.popoverOpen = true }
+        .onDisappear { rotation.popoverOpen = false }
         .confirmationDialog("Delete “\(confirmDelete?.title ?? "")”?", isPresented: .init(
             get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } }), titleVisibility: .visible
         ) {

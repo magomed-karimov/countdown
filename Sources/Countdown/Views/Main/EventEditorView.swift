@@ -32,10 +32,8 @@ struct EventEditorView: View {
                     }
                     .pickerStyle(.segmented)
                     Toggle("All day", isOn: $event.isAllDay)
-                    DatePicker(event.mode == .daysSince ? "Since" : "Date",
-                               selection: $event.targetDate,
-                               displayedComponents: event.isAllDay ? [.date] : [.date, .hourAndMinute])
-                        .environment(\.timeZone, event.timeZone)
+                    DateEntry(date: $event.targetDate, isAllDay: $event.isAllDay,
+                              mode: event.mode, timeZone: event.timeZone)
                     TimeZonePicker(identifier: $event.timeZoneID)
                     if event.mode == .countdown {
                         Picker("Repeat", selection: frequencyBinding) {

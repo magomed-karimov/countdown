@@ -45,6 +45,9 @@ final class AppSettings {
     var showEmojiInMenuBar: Bool = true
     var showProgressInMenuBar: Bool = true
     var menuBarStyleRaw: String = MenuBarStylePreference.pill.rawValue
+    /// Take turns showing each event in the menu bar.
+    var rotateMenuBar: Bool = true
+    var rotationSeconds: Int = 10
     var formatRaw: String = FormatPreference.compact.rawValue
     var customTemplate: String = CountdownStyle.defaultCustomTemplate
     var defaultTimeZoneID: String = TimeZone.current.identifier
@@ -67,6 +70,11 @@ final class AppSettings {
     var menuBarStyle: MenuBarStylePreference {
         get { MenuBarStylePreference(rawValue: menuBarStyleRaw) ?? .pill }
         set { menuBarStyleRaw = newValue.rawValue }
+    }
+
+    /// Rotation interval in seconds, or nil when rotation is off.
+    var rotationInterval: Double? {
+        rotateMenuBar ? MenuBarRotation.clampedInterval(Double(rotationSeconds)) : nil
     }
 
     var appearance: AppearancePreference {
