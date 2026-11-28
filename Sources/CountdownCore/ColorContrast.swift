@@ -1,0 +1,51 @@
+import Foundation
+
+/// WCAG 2.x contrast math on hex colors, used to keep white text readable on
+/// colored event cards whatever color the user picks.
+public enum ColorContrast {
+    struct RGB { var r: Double; var g: Double; var b: Double }
+
+    static func parse(_ hex: String) -> RGB? {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt32(s, radix: 16) else { return nil }
+        return RGB(r: Double((v >> 16) & 0xFF) / 255, g: Double((v >> 8) & 0xFF) / 255, b: Double(v & 0xFF) / 255)
+    }
+
+    static func hex(_ c: RGB) -> String {
+        func byte(_ x: Double) -> Int { Int((min(1, max(0, x)) * 255).rounded()) }
+        return String(format: "#%02X%02X%02X", byte(c.r), byte(c.g), byte(c.b))
+    }
+
+    static func luminance(_ c: RGB) -> Double {
+        func lin(_ x: Double) -> Double { x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+
+    /// Contrast ratio between two hex colors (1...21). Invalid input counts as black.
+    public static func ratio(_ a: String, _ b: String) -> Double {
+        let la = luminance(parse(a) ?? RGB(r: 0, g: 0, b: 0))
+        let lb = luminance(parse(b) ?? RGB(r: 0, g: 0, b: 0))
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    /// The color darkened just enough (keeping its hue) for white text to reach
+    /// `minimum` contrast. Colors that already pass come back unchanged.
+    public static func cardBase(for hex: String, minimum: Double = 4.5) -> String {
+        guard var c = parse(hex) else { return cardBase(for: "#0A84FF", minimum: minimum) }
+        var out = Self.hex(c)
+        var steps = 0
+        while ratio(out, "#FFFFFF") < minimum, steps < 100 {
+            c = RGB(r: c.r * 0.96, g: c.g * 0.96, b: c.b * 0.96)
+            out = Self.hex(c)
+            steps += 1
+        }
+        return out
+    }
+
+    /// A darker companion for the bottom of the card gradient.
+    public static func cardShade(for hex: String) -> String {
+        let base = parse(cardBase(for: hex)) ?? RGB(r: 0, g: 0, b: 0)
+        return Self.hex(RGB(r: base.r * 0.72, g: base.g * 0.72, b: base.b * 0.72))
+    }
+}

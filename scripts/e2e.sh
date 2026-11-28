@@ -2,8 +2,8 @@
 # End-to-end smoke tests against the real Countdown.app bundle.
 #
 # Each case launches a separate instance with a throwaway in-memory store seeded
-# with fixture events (--in-memory --seed-base64) and checks, through the
-# Accessibility API, that it stays up with its menu-bar status item.
+# with fixture events (--in-memory --seed-base64), then reads the menu-bar item's
+# title through the Accessibility API: the same text VoiceOver reads.
 # Your real data and any running copy of Countdown are not touched.
 #
 # Needs: Xcode, and Accessibility permission for the terminal running this
@@ -38,16 +38,16 @@ launch() { # $1 = base64 fixture; prints pid of the new instance
   echo "launch failed" >&2; exit 1
 }
 
-alive_with_status_item() { # $1 = pid
+menu_bar_title() { # $1 = pid; the status item's title, which is what VoiceOver reads
   sleep 2
-  kill -0 "$1" 2>/dev/null || { echo "exited"; return; }
-  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $1) to get role description of menu bar item 1 of menu bar 2" 2>/dev/null || echo "no status item"
+  kill -0 "$1" 2>/dev/null || { echo "<exited>"; return; }
+  osascript -e "tell application \"System Events\" to tell (first process whose unix id is $1) to get title of menu bar item 1 of menu bar 2" 2>/dev/null || echo "<no status item>"
 }
 
-check() { # name, fixture
-  local pid got; pid=$(launch "$2"); got=$(alive_with_status_item "$pid")
-  if [[ "$got" == "status menu" ]]; then echo "PASS  $1"; PASS=$((PASS+1))
-  else echo "FAIL  $1  →  $got"; FAIL=$((FAIL+1)); fi
+check() { # name, fixture, expected menu-bar title (exact)
+  local pid got; pid=$(launch "$2"); got=$(menu_bar_title "$pid")
+  if [[ "$got" == "$3" ]]; then echo "PASS  $1  →  \"$got\""; PASS=$((PASS+1))
+  else echo "FAIL  $1  →  got \"$got\", expected \"$3\""; FAIL=$((FAIL+1)); fi
   stop "$pid"
 }
 
@@ -68,12 +68,14 @@ else echo "FAIL  E1 no Dock icon  →  $type"; FAIL=$((FAIL+1)); fi
 stop "$pid"
 
 # E2-E4: the app renders each kind of data and keeps its status item.
-check "E2 empty state" "$(fixture "[]")"
-check "E2 nearest upcoming + far" "$(fixture "[('E2E Far', 30*86400, False, 'countdown'), ('E2E Near', 2*3600, False, 'countdown')]")"
-check "E3 pinned event" "$(fixture "[('E2E Soon', 3600, False, 'countdown'), ('E2E Pinned', 10*86400, True, 'countdown')]")"
-check "E4 days-since event" "$(fixture "[('E2E Anniversary', -40*86400, False, 'daysSince')]")"
-check "E4 past and today events" "$(fixture "[('E2E Done', -3*86400, False, 'countdown'), ('E2E Now', -600, False, 'countdown')]")"
-check "E4 many events" "$(fixture "[('E2E %d' % i, i*3600, False, 'countdown') for i in range(-50, 150)]")"
+# Offsets are whole units minus 30s, so rounding up to the minute gives a clean label.
+check "E2 empty state shows the icon" "$(fixture "[]")" "Countdown"
+check "E2 nearest upcoming wins" "$(fixture "[('E2E Far', 30*86400, False, 'countdown'), ('E2E Near', 2*3600-30, False, 'countdown')]")" "🧪 2h"
+check "E3 pinned overrides nearest" "$(fixture "[('E2E Soon', 3600, False, 'countdown'), ('E2E Pinned', 10*86400-30, True, 'countdown')]")" "🧪 10d"
+check "E4 days-since event" "$(fixture "[('E2E Anniversary', -40*86400, False, 'daysSince')]")" "🧪 40d"
+check "E4 past event" "$(fixture "[('E2E Done', -3*86400, False, 'countdown')]")" "🧪 3d ago"
+check "E4 under an hour" "$(fixture "[('E2E Soon', 42*60-30, False, 'countdown')]")" "🧪 42m"
+check "E4 many events" "$(fixture "[('E2E %d' % i, i*3600-30, False, 'countdown') for i in range(1, 200)]")" "🧪 1h"
 
 # E5: no crashes or faults from any instance during the run.
 faults=$(/usr/bin/log show --start "$START" --style compact --predicate 'process == "Countdown" AND messageType == fault' 2>/dev/null | grep -c "Countdown\[" || true)
