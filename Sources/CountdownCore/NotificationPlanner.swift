@@ -14,6 +14,17 @@ public struct PlannedNotification: Hashable, Sendable, Identifiable {
 public enum NotificationPlanner {
     public static let identifierPrefix = "countdown."
 
+    /// Stable 64-bit FNV-1a hash as 16 hex digits. `Hasher` is randomized per
+    /// launch, so it can't be used for identifiers that must survive relaunches.
+    public static func contentFingerprint(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in text.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return String(format: "%016llx", hash)
+    }
+
     /// Plans reminders for the next occurrence of each event. macOS keeps at most
     /// 64 pending local notifications per app, so only the soonest `limit` are returned.
     public static func plan(for events: [CountdownEvent], now: Date, limit: Int = 64) -> [PlannedNotification] {
@@ -25,7 +36,10 @@ public enum NotificationPlanner {
             for minutes in offsets {
                 let fire = occurrence.addingTimeInterval(-Double(minutes) * 60)
                 guard fire > now else { continue }
-                let id = "\(identifierPrefix)\(e.id.uuidString).\(Int(occurrence.timeIntervalSince1970)).\(minutes)"
+                // The content fingerprint makes a rename or emoji change produce a new id,
+                // so reconcile replaces the stale request instead of keeping the old text.
+                let fingerprint = contentFingerprint("\(e.title)|\(e.emoji)")
+                let id = "\(identifierPrefix)\(e.id.uuidString).\(Int(occurrence.timeIntervalSince1970)).\(minutes).\(fingerprint)"
                 let body: String = minutes == 0
                     ? "Happening now"
                     : "\(ReminderOffset(minutesBefore: minutes).displayName.replacingOccurrences(of: " before", with: "")) to go"

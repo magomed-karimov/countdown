@@ -21,7 +21,6 @@ final class CalendarSync {
     private(set) var access: Access = .notRequested
     private(set) var calendars: [CalendarInfo] = []
     private(set) var lastSync: Date?
-    private(set) var isSyncing = false
 
     @ObservationIgnored private var store: EKEventStore?
     @ObservationIgnored private var changeObserver: Task<Void, Never>?
@@ -100,8 +99,7 @@ final class CalendarSync {
     /// reminders survive a re-sync; title and time follow the calendar.
     func sync() {
         guard let store, let countdown, access == .granted else { return }
-        isSyncing = true
-        defer { isSyncing = false; lastSync = .now }
+        defer { lastSync = .now }
 
         let settings = countdown.settings
         let selected = store.calendars(for: .event).filter { settings.selectedCalendarIDs.contains($0.calendarIdentifier) }
