@@ -62,8 +62,8 @@ struct CountdownApp: App {
     /// The event the menu bar shows: rotates every few seconds when enabled.
     private var menuBarSelection: EventOccurrence? {
         let settings = env.store.settings
-        return MenuBarRotation.current(from: env.store.events, now: env.rotation.slotDate,
-                                       interval: settings.rotationInterval)
+        return MenuBarRotation.current(from: env.store.events, now: env.clock.now,
+                                       slotDate: env.rotation.slotDate, interval: settings.rotationInterval)
             .map { EventOccurrence(event: $0.event, occurrence: $0.event.occurrence(onOrAfter: env.clock.now)) }
     }
 
@@ -73,6 +73,20 @@ struct CountdownApp: App {
         let now = env.clock.now
         return MenuBarText.make(menuBarSelection, now: now,
                                 style: settings.countdownStyle, showEmoji: settings.showEmojiInMenuBar)
+    }
+
+    /// While events take turns, every pill gets the widest one's width so the
+    /// other menu-bar icons don't shift every few seconds.
+    private var rotatingPillWidth: CGFloat? {
+        let settings = env.store.settings
+        guard settings.rotationInterval != nil else { return nil }
+        let now = env.clock.now
+        let list = MenuBarRotation.candidates(from: env.store.events, now: now)
+        guard list.count > 1 else { return nil }
+        return list.map {
+            MenuBarPillImage.naturalWidth(title: MenuBarText.pillTitle($0.event.title),
+                                          countdown: $0.label(now: now, style: settings.countdownStyle))
+        }.max()
     }
 
     /// Time left for the menu-bar mini bar, or nil to hide it.
@@ -105,7 +119,8 @@ struct CountdownApp: App {
                 MenuBarPillLabel(title: MenuBarText.pillTitle(selection.event.title),
                                  countdown: selection.label(now: env.clock.now, style: settings.countdownStyle),
                                  remaining: remaining,
-                                 colorHex: selection.event.colorHex)
+                                 colorHex: selection.event.colorHex,
+                                 minWidth: rotatingPillWidth)
             } else {
                 MenuBarItemLabel(text: text ?? "", remaining: remaining)
             }

@@ -31,7 +31,7 @@ struct DateEntry: View {
                         .datePickerStyle(.field)
                         .labelsHidden()
                         .environment(\.timeZone, timeZone)
-                        .fixedSize()
+                        .frame(minWidth: 92)
                 }
             }
         }
@@ -65,19 +65,23 @@ struct DateEntry: View {
     }
 
     private var quickPicks: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Space.xs + DS.Space.xxs) {
+        // Wraps onto a second line instead of clipping.
+        FlowLayout(spacing: DS.Space.xs + DS.Space.xxs) {
                 ForEach(DateInput.quickPicks(now: .now, timeZone: timeZone, keepingTimeOf: date)) { pick in
-                    let selected = Calendar.current.isDate(pick.date, inSameDayAs: date)
+                    let selected = eventCalendar.isDate(pick.date, inSameDayAs: date)
                     Button(pick.title) { date = pick.date }
                         .buttonStyle(ChipStyle(selected: selected))
                         .help(format(pick.date))
                         .accessibilityLabel("\(pick.title), \(format(pick.date))")
                         .accessibilityAddTraits(selected ? [.isSelected] : [])
                 }
-            }
-            .padding(.vertical, 1)
         }
+    }
+
+    private var eventCalendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = timeZone
+        return c
     }
 
     private var calendarPopover: some View {
@@ -145,5 +149,34 @@ struct ChipStyle: ButtonStyle {
             .contentShape(Capsule())
             .onHover { hovering = $0 }
             .motion(DS.Motion.hover, value: hovering)
+    }
+}
+
+/// Lays children out left to right, wrapping to new lines as needed.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, widest: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > maxWidth { x = 0; y += lineHeight + spacing; lineHeight = 0 }
+            x += s.width + spacing
+            widest = max(widest, x - spacing)
+            lineHeight = max(lineHeight, s.height)
+        }
+        return CGSize(width: proposal.width ?? widest, height: y + lineHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, lineHeight: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + s.width > bounds.maxX { x = bounds.minX; y += lineHeight + spacing; lineHeight = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            lineHeight = max(lineHeight, s.height)
+        }
     }
 }

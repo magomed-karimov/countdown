@@ -58,7 +58,8 @@ public enum DateInput {
         switch s {
         case "today", "tonight": return today
         case "tomorrow", "tmrw", "tmr": return cal.date(byAdding: .day, value: 1, to: today)
-        case "next week": return cal.date(byAdding: .day, value: 7, to: today)
+        case "next week":  // same as the "Next week" chip: the coming Monday
+            return cal.nextDate(after: today, matching: DateComponents(weekday: 2), matchingPolicy: .nextTime)
         case "weekend", "this weekend", "next weekend":
             return cal.nextDate(after: today, matching: DateComponents(weekday: 7), matchingPolicy: .nextTime)
         default: break
