@@ -16,6 +16,20 @@ struct NotificationPlannerTests {
         #expect(Set(plan.map(\.id)).count == 3)
     }
 
+    @Test func renamingOrChangingEmojiChangesTheIdentifier() {
+        var e = makeEvent(title: "Trip", target: date(2026, 3, 20, 9), reminders: [.atTime])
+        let before = NotificationPlanner.plan(for: [e], now: now).map(\.id)
+        e.title = "Holiday"
+        let renamed = NotificationPlanner.plan(for: [e], now: now)
+        #expect(renamed.map(\.id) != before)
+        #expect(renamed.first?.title.contains("Holiday") == true)
+        e.emoji = "🏖️"
+        #expect(NotificationPlanner.plan(for: [e], now: now).map(\.id) != renamed.map(\.id))
+        // Unchanged content keeps the same id across runs (no randomized hashing).
+        #expect(NotificationPlanner.contentFingerprint("Holiday|🏖️") == NotificationPlanner.contentFingerprint("Holiday|🏖️"))
+        #expect(NotificationPlanner.contentFingerprint("a") == "af63dc4c8601ec8c")
+    }
+
     @Test func skipsRemindersInThePast() {
         let e = makeEvent(target: date(2026, 3, 12, 9), reminders: [.atTime, .oneWeekBefore])
         let plan = NotificationPlanner.plan(for: [e], now: now)

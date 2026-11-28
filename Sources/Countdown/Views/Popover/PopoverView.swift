@@ -20,6 +20,22 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             if let selection {
                 HeroCard(item: selection, now: now, style: style)
+                    .overlay(alignment: .topTrailing) {
+                        HStack(spacing: 2) {
+                            Button {
+                                withAnimation { store.togglePin(selection.event.id) }
+                            } label: {
+                                Image(systemName: selection.event.isPinned ? "pin.fill" : "pin")
+                                    .frame(width: 24, height: 22)
+                            }
+                            .buttonStyle(RowButtonStyle())
+                            .help(selection.event.isPinned ? "Unpin from menu bar" : "Pin to menu bar")
+                            .accessibilityLabel(selection.event.isPinned ? "Unpin \(selection.event.title)" : "Pin \(selection.event.title)")
+                            moreMenu(for: selection.event)
+                        }
+                        .foregroundStyle(.secondary)
+                        .padding(8)
+                    }
                     .padding(12)
                     .contextMenu { actions(for: selection.event) }
             } else {
@@ -72,13 +88,34 @@ struct PopoverView: View {
     }
 
     private func rowButton(_ item: EventOccurrence, now: Date, style: CountdownStyle, compact: Bool = false) -> some View {
-        Button { edit(item.event) } label: {
-            EventRow(item: item, now: now, style: style, compact: compact)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+        HoverRow {
+            Button { edit(item.event) } label: {
+                EventRow(item: item, now: now, style: style, compact: compact)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(RowButtonStyle())
+            .accessibilityHint("Opens the editor")
+        } trailing: {
+            moreMenu(for: item.event)
         }
-        .buttonStyle(RowButtonStyle())
         .contextMenu { actions(for: item.event) }
+        .accessibilityActions { actions(for: item.event) }
+    }
+
+    /// Visible "•••" menu so pin, duplicate, archive and delete don't rely on right-click.
+    private func moreMenu(for event: CountdownEvent) -> some View {
+        Menu {
+            actions(for: event)
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .frame(width: 24, height: 22)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("More actions")
+        .accessibilityLabel("More actions for \(event.title)")
     }
 
     @ViewBuilder
@@ -241,6 +278,24 @@ private struct FooterButton: View {
         .buttonStyle(RowButtonStyle())
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+/// Shows the trailing accessory on hover or keyboard focus; always present for VoiceOver.
+private struct HoverRow<Content: View, Trailing: View>: View {
+    @ViewBuilder var content: Content
+    @ViewBuilder var trailing: Trailing
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            content
+            trailing
+                .opacity(hovering ? 1 : 0)
+                .foregroundStyle(.secondary)
+        }
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
     }
 }
 

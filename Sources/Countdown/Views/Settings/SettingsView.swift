@@ -151,11 +151,18 @@ struct SettingsView: View {
         }
         .confirmationDialog("Delete all events?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Delete All Events", role: .destructive) {
+                // Otherwise the next Calendar change would import everything again.
+                if settings.calendarSyncEnabled {
+                    settings.calendarSyncEnabled = false
+                    calendar.disable(removeImported: false)
+                }
                 store.clearAll()
                 transferMessage = "All events deleted."
             }
         } message: {
-            Text("This removes every event and scheduled reminder. It can’t be undone. Export first if you want a backup.")
+            Text(settings.calendarSyncEnabled
+                 ? "This removes every event and scheduled reminder and turns off Calendar import. It can’t be undone. Export first if you want a backup."
+                 : "This removes every event and scheduled reminder. It can’t be undone. Export first if you want a backup.")
         }
     }
 

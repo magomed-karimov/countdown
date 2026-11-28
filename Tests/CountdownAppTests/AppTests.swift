@@ -79,6 +79,19 @@ struct NotificationReconcileTests {
         #expect(center.pending.filter { $0.hasPrefix(NotificationPlanner.identifierPrefix) }.count == 1)
     }
 
+    @Test func renameReplacesThePendingReminder() async {
+        let center = FakeCenter()
+        let s = NotificationScheduler(client: center, now: { now })
+        var e = event(10 * 86_400, reminders: [.atTime])
+        await s.reconcile(events: [e], enabled: true)
+        let old = center.pending
+        e.title = "Renamed"
+        await s.reconcile(events: [e], enabled: true)
+        #expect(center.pending.count == 1)
+        #expect(center.pending != old)
+        #expect(center.removeCalls.flatMap { $0 } == old)
+    }
+
     @Test func disabledClearsEverything() async {
         let center = FakeCenter()
         let s = NotificationScheduler(client: center, now: { now })
