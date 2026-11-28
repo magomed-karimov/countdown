@@ -91,6 +91,17 @@ struct SnapshotTests {
             }
         }
         try render(strips, size: CGSize(width: 440, height: 4 * 24 + 3 * 6), name: "menubar")
+        let minimal = HStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "wifi")
+            MenuBarItemLabel(text: "✈️ 6d 4h", remaining: 0.24)
+            Text("Sat 28 Nov  11:52")
+        }
+        .font(.system(size: 13, weight: .medium))
+        .padding(.horizontal, 12)
+        .frame(height: 24)
+        .background(.bar)
+        try render(minimal, size: CGSize(width: 440, height: 24), name: "menubar-minimal")
     }
 
     @Test func gallery() throws {

@@ -28,8 +28,9 @@ print(json.dumps(dict(version=1, exportedAt=iso(now), events=events)))
 " | base64 | tr -d '\n'
 }
 
-launch() { # $1 = base64 fixture; prints pid of the new instance
-  open -n -g "$APP" --args --in-memory --seed-base64 "$1"
+launch() { # $1 = base64 fixture, $2 = optional menu-bar style; prints pid of the new instance
+  if [[ -n "${2:-}" ]]; then open -n -g "$APP" --args --in-memory --seed-base64 "$1" --menubar-style "$2"
+  else open -n -g "$APP" --args --in-memory --seed-base64 "$1"; fi
   for _ in $(seq 1 20); do
     local p; p=$(pgrep -n -f "$BIN" || true)
     if [[ -n "$p" && "$p" != "${LAST_PID:-}" ]]; then LAST_PID=$p; echo "$p"; return; fi
@@ -106,6 +107,18 @@ if [[ "$first" == Rot* && "$second" == Rot* && "$first" != "$second" ]]; then ec
 else echo "FAIL  E7 menu bar rotates  →  \"$first\" then \"$second\""; FAIL=$((FAIL+1)); fi
 if [[ "$w1" == "$w2" && "$w1" -gt 0 ]]; then echo "PASS  E7 width stays put while rotating (${w1}pt)"; PASS=$((PASS+1))
 else echo "FAIL  E7 width changed while rotating ($w1 → $w2)"; FAIL=$((FAIL+1)); fi
+
+# E7c: the minimal style also keeps its width while rotating.
+pid=$(launch "$(fixture "[('Short', 30*60-30, False, 'countdown'), ('Long', 3*86400+5*3600-30, False, 'countdown')]")" minimal)
+sleep 2
+t1=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get title of menu bar item 1 of menu bar 2" 2>/dev/null || echo "?")
+w1=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get item 1 of (get size of menu bar item 1 of menu bar 2)" 2>/dev/null || echo 0)
+sleep 10
+t2=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get title of menu bar item 1 of menu bar 2" 2>/dev/null || echo "?")
+w2=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get item 1 of (get size of menu bar item 1 of menu bar 2)" 2>/dev/null || echo 0)
+stop "$pid"
+if [[ "$t1" != "$t2" && "$w1" == "$w2" && "$w1" -gt 0 ]]; then echo "PASS  E7c minimal style keeps width while rotating  →  \"$t1\" ${w1}pt / \"$t2\" ${w2}pt"; PASS=$((PASS+1))
+else echo "FAIL  E7c minimal style  →  \"$t1\" ${w1}pt / \"$t2\" ${w2}pt"; FAIL=$((FAIL+1)); fi
 
 # E5: no crashes or faults from any instance during the run.
 faults=$(/usr/bin/log show --start "$START" --style compact --predicate 'process == "Countdown" AND messageType == fault' 2>/dev/null | grep -c "Countdown\[" || true)
