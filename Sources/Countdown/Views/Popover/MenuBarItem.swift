@@ -49,3 +49,75 @@ enum MenuBarProgressImage {
         return image
     }
 }
+
+/// The colored menu-bar pill: event title and countdown inside a rounded pill
+/// whose fill drains toward the event, tinted with the event's own color.
+struct MenuBarPillLabel: View {
+    let title: String
+    let countdown: String
+    let remaining: Double?
+    let colorHex: String
+
+    var body: some View {
+        Image(nsImage: MenuBarPillImage.make(title: title, countdown: countdown,
+                                             remaining: remaining, colorHex: colorHex))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title) \(countdown)")
+    }
+}
+
+enum MenuBarPillImage {
+    static let height: CGFloat = 18
+    static let horizontalPadding: CGFloat = 9
+    static let gap: CGFloat = 6
+
+    static func make(title: String, countdown: String, remaining: Double?, colorHex: String) -> NSImage {
+        let colors = ColorContrast.pillColors(for: colorHex)
+        let textColor = NSColor(hexString: colors.text)
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: textColor]
+        let countAttrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold), .foregroundColor: textColor]
+        let titleString = NSAttributedString(string: title, attributes: titleAttrs)
+        let countString = NSAttributedString(string: countdown, attributes: countAttrs)
+        let titleSize = title.isEmpty ? .zero : titleString.size()
+        let countSize = countString.size()
+        let width = ceil(horizontalPadding * 2 + titleSize.width + (title.isEmpty ? 0 : gap) + countSize.width)
+        let size = NSSize(width: width, height: height)
+
+        let image = NSImage(size: size, flipped: false) { rect in
+            let pill = NSBezierPath(roundedRect: rect, xRadius: rect.height / 2, yRadius: rect.height / 2)
+            NSColor(hexString: colors.background).setFill()
+            pill.fill()
+            if let remaining {
+                let w = MenuBarText.fillWidth(remaining: remaining, total: Double(rect.width), minimum: 3)
+                if w > 0 {
+                    NSGraphicsContext.saveGraphicsState()
+                    pill.addClip()
+                    NSColor(hexString: colors.fill).setFill()
+                    NSRect(x: 0, y: 0, width: CGFloat(w), height: rect.height).fill()
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+            }
+            var x = horizontalPadding
+            if !title.isEmpty {
+                titleString.draw(at: NSPoint(x: x, y: (rect.height - titleSize.height) / 2))
+                x += titleSize.width + gap
+            }
+            countString.draw(at: NSPoint(x: x, y: (rect.height - countSize.height) / 2))
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+}
+
+extension NSColor {
+    convenience init(hexString: String) {
+        var s = hexString
+        if s.hasPrefix("#") { s.removeFirst() }
+        let v = UInt32(s, radix: 16) ?? 0x0A84FF
+        self.init(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+                  blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+    }
+}

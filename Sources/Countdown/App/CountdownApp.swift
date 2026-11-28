@@ -86,8 +86,17 @@ struct CountdownApp: App {
         // countdown as the item's title, not just the app name.
         let text = menuBarText
         let remaining = menuBarRemaining
+        let selection = env.store.menuBarSelection(now: env.clock.now)
+        let settings = env.store.settings
         MenuBarExtra(isInserted: .constant(text != nil)) { popover() } label: {
-            MenuBarItemLabel(text: text ?? "", remaining: remaining)
+            if settings.menuBarStyle == .pill, let selection {
+                MenuBarPillLabel(title: MenuBarText.pillTitle(selection.event.title),
+                                 countdown: selection.label(now: env.clock.now, style: settings.countdownStyle),
+                                 remaining: remaining,
+                                 colorHex: selection.event.colorHex)
+            } else {
+                MenuBarItemLabel(text: text ?? "", remaining: remaining)
+            }
         }
         .menuBarExtraStyle(.window)
         // Shown when there's nothing to count down to, or the countdown text is turned off.
