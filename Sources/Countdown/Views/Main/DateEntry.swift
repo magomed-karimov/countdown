@@ -28,10 +28,10 @@ struct DateEntry: View {
 
                 if !isAllDay {
                     DatePicker("Time", selection: $date, displayedComponents: [.hourAndMinute])
-                        .datePickerStyle(.field)
+                        .datePickerStyle(.stepperField)
                         .labelsHidden()
                         .environment(\.timeZone, timeZone)
-                        .frame(minWidth: 92)
+                        .fixedSize()
                 }
             }
         }
