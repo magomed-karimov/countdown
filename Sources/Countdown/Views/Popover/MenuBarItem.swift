@@ -12,6 +12,8 @@ import CountdownCore
 struct MenuBarItemLabel: View {
     let text: String
     let remaining: Double?
+    /// While rotating, the widest text's width, so the item doesn't change size.
+    var minTextWidth: CGFloat? = nil
 
     var body: some View {
         HStack(spacing: 5) {
@@ -19,9 +21,17 @@ struct MenuBarItemLabel: View {
                 Image(nsImage: MenuBarProgressImage.make(remaining: remaining))
             }
             Text(text)
+                .frame(minWidth: minTextWidth)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
+    }
+}
+
+extension MenuBarItemLabel {
+    /// Width of menu-bar text in the system menu-bar font.
+    static func textWidth(_ text: String) -> CGFloat {
+        ceil(NSAttributedString(string: text, attributes: [.font: NSFont.menuBarFont(ofSize: 0)]).size().width)
     }
 }
 

@@ -89,6 +89,18 @@ struct CountdownApp: App {
         }.max()
     }
 
+    /// Same idea for the minimal style: the widest rotating text.
+    private var rotatingTextWidth: CGFloat? {
+        let settings = env.store.settings
+        guard settings.rotationInterval != nil else { return nil }
+        let now = env.clock.now
+        let list = MenuBarRotation.candidates(from: env.store.events, now: now)
+        guard list.count > 1 else { return nil }
+        return list.compactMap {
+            MenuBarText.make($0, now: now, style: settings.countdownStyle, showEmoji: settings.showEmojiInMenuBar)
+        }.map(MenuBarItemLabel.textWidth).max()
+    }
+
     /// Time left for the menu-bar mini bar, or nil to hide it.
     private var menuBarRemaining: Double? {
         let settings = env.store.settings
@@ -122,7 +134,7 @@ struct CountdownApp: App {
                                  colorHex: selection.event.colorHex,
                                  minWidth: rotatingPillWidth)
             } else {
-                MenuBarItemLabel(text: text ?? "", remaining: remaining)
+                MenuBarItemLabel(text: text ?? "", remaining: remaining, minTextWidth: rotatingTextWidth)
             }
         }
         .menuBarExtraStyle(.window)
