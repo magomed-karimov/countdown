@@ -46,7 +46,7 @@ scripts/e2e.sh                     # end-to-end smoke tests on the real app bund
 scripts/build-app.sh --install     # builds Countdown.app, copies to /Applications, launches it
 ```
 
-The script ad-hoc signs the app. To sign with your own identity, set `SIGN_ID="Developer ID Application: …"`.
+The script builds into `~/Library/Caches/countdown-build` (override with `COUNTDOWN_BUILD_DIR`) and ad-hoc signs the app. To sign with your own identity, set `SIGN_ID="Developer ID Application: …"`.
 
 ### Option B: Xcode project
 
