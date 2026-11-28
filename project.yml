@@ -1,0 +1,59 @@
+# XcodeGen spec: `brew install xcodegen && xcodegen` creates Countdown.xcodeproj.
+name: Countdown
+options:
+  bundleIdPrefix: in.berns
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  CountdownCore:
+    type: framework
+    platform: macOS
+    sources: [Sources/CountdownCore]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: in.berns.countdown.core
+        GENERATE_INFOPLIST_FILE: YES
+  Countdown:
+    type: application
+    platform: macOS
+    sources: [Sources/Countdown]
+    dependencies:
+      - target: CountdownCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: in.berns.countdown
+        INFOPLIST_FILE: Support/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Support/Countdown.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+  CountdownCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/CountdownCoreTests]
+    dependencies:
+      - target: CountdownCore
+  CountdownAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/CountdownAppTests]
+    dependencies:
+      - target: Countdown
+      - target: CountdownCore
+    settings:
+      base:
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Countdown.app/Contents/MacOS/Countdown"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Countdown:
+    build:
+      targets:
+        Countdown: all
+    test:
+      targets: [CountdownCoreTests, CountdownAppTests]

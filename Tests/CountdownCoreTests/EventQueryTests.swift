@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+@testable import CountdownCore
+
+@Suite("EventQuery and duplicate")
+struct EventQueryTests {
+    let now = date(2026, 3, 10, 9)
+
+    func occ(_ e: CountdownEvent) -> EventOccurrence { EventOccurrence(event: e, occurrence: e.occurrence(onOrAfter: now)) }
+
+    @Test func searchIsCaseAndDiacriticInsensitiveAndCoversNotes() {
+        var a = makeEvent(title: "Café opening", target: date(2026, 4, 1))
+        var b = makeEvent(title: "Trip", target: date(2026, 5, 1))
+        b.notes = "Flight to CAFE city"
+        a.notes = ""
+        let c = makeEvent(title: "Dentist", target: date(2026, 6, 1))
+        let r = EventQuery(searchText: "cafe").apply(to: [a, b, c].map(occ))
+        #expect(r.map(\.event.title) == ["Café opening", "Trip"])
+    }
+
+    @Test func filters() {
+        let rec = makeEvent(title: "Rec", target: date(2026, 1, 1), recurrence: .weekly)
+        let since = makeEvent(title: "Since", target: date(2025, 1, 1), mode: .daysSince)
+        var cal = makeEvent(title: "Cal", target: date(2026, 4, 1)); cal.calendarItemID = "x"
+        let pin = makeEvent(title: "Pin", target: date(2026, 4, 2), isPinned: true)
+        let all = [rec, since, cal, pin].map(occ)
+        #expect(EventQuery(filter: .recurring).apply(to: all).map(\.event.title) == ["Rec"])
+        #expect(EventQuery(filter: .daysSince).apply(to: all).map(\.event.title) == ["Since"])
+        #expect(EventQuery(filter: .fromCalendar).apply(to: all).map(\.event.title) == ["Cal"])
+        #expect(EventQuery(filter: .pinned).apply(to: all).map(\.event.title) == ["Pin"])
+        #expect(EventQuery(filter: .countdowns).apply(to: all).count == 3)
+    }
+
+    @Test func sortsWithPinnedOnTop() {
+        let a = makeEvent(title: "b-late", target: date(2026, 9, 1), createdAt: date(2026, 1, 3))
+        let b = makeEvent(title: "a-soon", target: date(2026, 4, 1), createdAt: date(2026, 1, 1))
+        let p = makeEvent(title: "z-pinned", target: date(2027, 1, 1), isPinned: true, createdAt: date(2026, 1, 2))
+        let items = [a, b, p].map(occ)
+        #expect(EventQuery(sort: .soonest).apply(to: items).map(\.event.title) == ["z-pinned", "a-soon", "b-late"])
+        #expect(EventQuery(sort: .latest).apply(to: items).map(\.event.title) == ["z-pinned", "b-late", "a-soon"])
+        #expect(EventQuery(sort: .title).apply(to: items).map(\.event.title) == ["z-pinned", "a-soon", "b-late"])
+        #expect(EventQuery(sort: .recentlyCreated).apply(to: items).map(\.event.title) == ["z-pinned", "b-late", "a-soon"])
+    }
+
+    @Test func duplicateGetsNewIdentityAndIsUnpinned() {
+        var e = makeEvent(title: "Launch", target: date(2026, 5, 1), isPinned: true)
+        e.calendarItemID = "ek-1"
+        let d = e.duplicated(now: now)
+        #expect(d.id != e.id)
+        #expect(d.title == "Launch copy")
+        #expect(!d.isPinned)
+        #expect(d.calendarItemID == nil)
+        #expect(d.createdAt == now && d.updatedAt == now)
+        #expect(d.targetDate == e.targetDate && d.recurrence == e.recurrence)
+    }
+
+    @Test func oldExportWithoutNewFieldsStillDecodes() throws {
+        let json = #"""
+        {"version":1,"exportedAt":"2026-01-01T00:00:00Z","events":[
+          {"id":"6F1C3F4B-8E7D-4C1A-9A1B-2C3D4E5F6A7B","title":"Old","targetDate":"2026-05-01T10:00:00Z"}
+        ]}
+        """#
+        let events = try EventTransfer.import(Data(json.utf8))
+        #expect(events.count == 1)
+        #expect(events[0].isAllDay == false && events[0].showInMenuBar && events[0].recurrence == .none)
+    }
+}

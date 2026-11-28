@@ -1,0 +1,97 @@
+# Countdown
+
+A small, native macOS menu-bar app that shows how long until your next event, right next to the clock.
+
+`🎂 6d 4h` · `🚀 5h 32m` · `✈️ 42m` · `Today` · `3d ago`
+
+Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifications. No third-party dependencies. MIT licensed.
+
+## Features
+
+- **Menu-bar countdown** for your next event, updated on each minute boundary and right after sleep, clock or time-zone changes. The nearest upcoming event is shown by default; **pin** an event to always show it.
+- **Compact formats**: `86d` (more than 7 days), `6d 4h` (7 days or fewer), `5h 32m` (under 24 h), `42m` (under 1 h), `Today` (all-day events on their day, or events that already started today), `3d ago` (past). There are also *Detailed* and *Custom* templates (`{d}d {h}h {m}m`).
+- **Recurring events**: daily, weekly, monthly or yearly, every *N* units. Each occurrence is computed from the original date in the event's own time zone, so the wall-clock time stays the same across DST. Jan 31 → Feb 28 → Mar 31, and Feb 29 → Feb 28 in non-leap years.
+- **Days since** mode for anniversaries and milestones.
+- **Popover**: the next event with a progress bar, a list of upcoming events, a short list of past events, and quick actions (add, edit, pin, duplicate, archive, delete, open window, settings, quit).
+- **Main window**: Upcoming / Today / Past / All / Archived / Settings, with search, filter, sort, multi-select, duplicate and delete.
+- **Apple Calendar import** (optional): you choose the calendars, and imports update when Calendar changes. Access is requested only when you turn the option on.
+- **Reminders**: at the event time, 1 day before, 1 week before, or custom offsets. Reminder identifiers are deterministic, so a reminder is never duplicated.
+- **Settings**: launch at login, menu-bar display, format, default time zone, appearance, notifications, calendar sync, JSON export/import, and clear all data (with confirmation).
+- **Accessible**: VoiceOver labels ("Trip, in 5 hours, 32 minutes"), full keyboard use (⌘N, ⌘O, ⌘,, ⌘Q, ⌫), Dynamic Type-friendly text styles, and system colors in light and dark mode.
+
+## Requirements
+
+- macOS 14 Sonoma or later
+- Xcode 16 or later (Swift 6). The Command Line Tools alone are not enough, because they don't include the SwiftData and Swift Testing macro plugins.
+
+## Build and run
+
+### Option A: Swift package + script (no project generation)
+
+```bash
+git clone https://gitlab.com/hello1530/countdown.git
+cd countdown
+swift test                         # unit tests
+scripts/build-app.sh --install     # builds Countdown.app, copies to /Applications, launches it
+```
+
+The script ad-hoc signs the app. To sign with your own identity, set `SIGN_ID="Developer ID Application: …"`.
+
+### Option B: Xcode project
+
+```bash
+brew install xcodegen
+xcodegen                     # generates Countdown.xcodeproj from project.yml
+open Countdown.xcodeproj
+```
+
+Select the **Countdown** scheme, set your team under *Signing & Capabilities*, and press ⌘R. Run tests with ⌘U.
+
+You can also open `Package.swift` directly in Xcode to edit the code and run the tests. Use Option A or B to get a real `.app` bundle with the Info.plist keys applied, which notifications and login items need.
+
+## Permissions
+
+| Permission | When it's asked | Why |
+|---|---|---|
+| **Calendars** (`NSCalendarsFullAccessUsageDescription`) | Only when you turn on *Import events from Calendar* | To read upcoming events from the calendars you pick |
+| **Notifications** | Only when an event has a reminder | To deliver reminders |
+| **Login item** (`SMAppService`) | When you turn on *Launch at login* | May need approval in System Settings › General › Login Items |
+
+If you deny a permission, the app keeps working and Settings shows a button that opens the right System Settings pane. The app is sandboxed, with the `calendars` and `user-selected files` entitlements, and it makes no network connections.
+
+## Project layout
+
+```
+Package.swift
+project.yml                      XcodeGen spec (app + framework + tests)
+Support/                         Info.plist, entitlements, AppIcon.icns
+Sources/CountdownCore/           Pure logic, fully unit tested
+  CountdownEvent.swift           Event value type, reminders, validation
+  Recurrence.swift               RecurrenceRule + RecurrenceEngine (TZ/DST-safe)
+  CountdownFormatter.swift       Compact / detailed / custom / VoiceOver strings
+  EventSelector.swift            Menu-bar selection, groups, progress, minute ticker
+  EventQuery.swift               Search, filter, sort, duplicate
+  NotificationPlanner.swift      Deterministic reminder plan (≤ 64 pending)
+  EventTransfer.swift            Versioned JSON export/import + merge
+Sources/Countdown/
+  App/CountdownApp.swift         @main, MenuBarExtra, Window, Settings scenes
+  Models/                        SwiftData @Model EventRecord, AppSettings
+  Store/CountdownStore.swift     @MainActor store: CRUD, pin, archive, import/export
+  Services/                      MinuteClock, NotificationScheduler, CalendarSync, LaunchAtLogin
+  Views/                         Popover, main window, editor, settings, components
+Tests/CountdownCoreTests/        Formatter, recurrence, time zones/DST, selection, queries, transfer
+Tests/CountdownAppTests/         SwiftData mapping, notification reconcile (fake center)
+scripts/build-app.sh             Build, sign, install
+scripts/make-icon.swift          Regenerates the app icon
+```
+
+## Design notes
+
+- **Efficient updates.** `MinuteClock` sleeps until the next `:00` with a small tolerance and publishes `now`. Only views that read `now` re-render, about once a minute.
+- **Value types at the core.** SwiftData records map to a `CountdownEvent` struct. Formatting, recurrence and selection are plain functions of `(events, now)`, which keeps them deterministic and easy to test.
+- **Recurrence math** always computes `anchor + n × interval` with a `Calendar` set to the event's time zone, so it never steps from the previous result. That prevents drift at month ends and keeps the time across DST. A local time skipped by spring-forward moves to the next valid time.
+- **Notifications** are reconciled as a diff: stale requests are removed and only missing ones are added. Identifiers combine the event, the occurrence and the offset.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
