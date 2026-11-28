@@ -67,10 +67,27 @@ struct SnapshotTests {
                    size: CGSize(width: 900, height: 600), name: "main")
     }
 
+    @Test func menuBar() throws {
+        _ = NSApplication.shared
+        let strip = HStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "wifi")
+            Image(systemName: "battery.75")
+            MenuBarItemLabel(text: "✈️ 6d 4h", remaining: 0.24)
+            MenuBarItemLabel(text: "🎂 65d", remaining: 0.9)
+            Text("Sat 28 Nov  11:52")
+        }
+        .font(.system(size: 13, weight: .medium))
+        .padding(.horizontal, 12)
+        .frame(height: 24)
+        .background(.bar)
+        try render(strip, size: CGSize(width: 520, height: 24), name: "menubar")
+    }
+
     @Test func gallery() throws {
         let (store, clock, router, _, _, _) = try makeEnvironment()
         try render(NavigationStack { EventListView(section: .all) }.frame(maxWidth: .infinity, maxHeight: .infinity).environment(store).environment(clock).environment(router),
-                   size: CGSize(width: 760, height: 560), name: "gallery")
+                   size: CGSize(width: 760, height: 640), name: "gallery")
     }
 
     @Test func emptyPopover() throws {

@@ -64,6 +64,14 @@ struct CountdownApp: App {
                                 style: settings.countdownStyle, showEmoji: settings.showEmojiInMenuBar)
     }
 
+    /// Time left for the menu-bar mini bar, or nil to hide it.
+    private var menuBarRemaining: Double? {
+        let settings = env.store.settings
+        guard settings.showCountdownInMenuBar, settings.showProgressInMenuBar else { return nil }
+        let now = env.clock.now
+        return MenuBarText.remaining(env.store.menuBarSelection(now: now), now: now)
+    }
+
     private func popover() -> some View {
         PopoverView()
             .environment(env.store)
@@ -74,11 +82,14 @@ struct CountdownApp: App {
     }
 
     var body: some Scene {
-        // Title-based MenuBarExtra: the title is what VoiceOver reads for the status
-        // item, so it speaks the live countdown, not just the app name.
+        // One accessibility label on the whole label view: VoiceOver reads the live
+        // countdown as the item's title, not just the app name.
         let text = menuBarText
-        MenuBarExtra(text ?? "Countdown", isInserted: .constant(text != nil)) { popover() }
-            .menuBarExtraStyle(.window)
+        let remaining = menuBarRemaining
+        MenuBarExtra(isInserted: .constant(text != nil)) { popover() } label: {
+            MenuBarItemLabel(text: text ?? "", remaining: remaining)
+        }
+        .menuBarExtraStyle(.window)
         // Shown when there's nothing to count down to, or the countdown text is turned off.
         // Explicit label: otherwise VoiceOver reads the symbol's name ("Duration").
         MenuBarExtra(isInserted: .constant(text == nil)) { popover() } label: {

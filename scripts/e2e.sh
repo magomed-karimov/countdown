@@ -77,6 +77,18 @@ check "E4 past event" "$(fixture "[('E2E Done', -3*86400, False, 'countdown')]")
 check "E4 under an hour" "$(fixture "[('E2E Soon', 42*60-30, False, 'countdown')]")" "🧪 42m"
 check "E4 many events" "$(fixture "[('E2E %d' % i, i*3600-30, False, 'countdown') for i in range(1, 200)]")" "🧪 1h"
 
+# E6: the mini progress bar is drawn beside upcoming countdowns (not days-since).
+item_width() { # $1 = fixture; width of the menu-bar item
+  local pid w; pid=$(launch "$1"); sleep 2
+  w=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid) to get item 1 of (get size of menu bar item 1 of menu bar 2)" 2>/dev/null || echo 0)
+  stop "$pid"; echo "$w"
+}
+with_bar=$(item_width "$(fixture "[('E2E Bar', 10*86400-30, False, 'countdown')]")")
+without_bar=$(item_width "$(fixture "[('E2E NoBar', -40*86400, False, 'daysSince')]")")
+diff=$(( with_bar - without_bar ))
+if (( diff >= 18 && diff <= 30 )); then echo "PASS  E6 menu-bar progress bar drawn (+${diff}pt)"; PASS=$((PASS+1))
+else echo "FAIL  E6 menu-bar progress bar  →  width with=$with_bar without=$without_bar"; FAIL=$((FAIL+1)); fi
+
 # E5: no crashes or faults from any instance during the run.
 faults=$(/usr/bin/log show --start "$START" --style compact --predicate 'process == "Countdown" AND messageType == fault' 2>/dev/null | grep -c "Countdown\[" || true)
 crashes=$(find ~/Library/Logs/DiagnosticReports -name "Countdown*" -newermt "$START" 2>/dev/null | wc -l | tr -d ' ')

@@ -47,6 +47,7 @@ struct SettingsView: View {
         .onChange(of: settings.customTemplate) { store.settingsChanged() }
         .onChange(of: settings.showCountdownInMenuBar) { store.settingsChanged() }
         .onChange(of: settings.showEmojiInMenuBar) { store.settingsChanged() }
+        .onChange(of: settings.showProgressInMenuBar) { store.settingsChanged() }
         .onChange(of: settings.defaultTimeZoneID) { store.settingsChanged() }
         .onChange(of: settings.defaultReminderMinutes) { store.settingsChanged() }
         .onChange(of: settings.calendarLookaheadDays) { store.settingsChanged(); calendar.sync() }
@@ -115,6 +116,9 @@ struct SettingsView: View {
             Toggle("Show countdown in the menu bar", isOn: $settings.showCountdownInMenuBar)
                 .toggleStyle(.checkbox)
             Toggle("Show the event’s emoji", isOn: $settings.showEmojiInMenuBar)
+                .toggleStyle(.checkbox)
+                .disabled(!settings.showCountdownInMenuBar)
+            Toggle("Show a small bar for the time left", isOn: $settings.showProgressInMenuBar)
                 .toggleStyle(.checkbox)
                 .disabled(!settings.showCountdownInMenuBar)
             Picker("Format", selection: $settings.formatRaw) {
