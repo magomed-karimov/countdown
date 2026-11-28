@@ -26,6 +26,12 @@ final class AppEnvironment {
             NSLog("Countdown: persistent store failed, using memory: \(error)")
         }
         store = CountdownStore(container: container, notifications: notifications)
+        // Test hook for E2E runs: seed fixture events, only into a throwaway in-memory store.
+        let args = ProcessInfo.processInfo.arguments
+        if inMemory, let i = args.firstIndex(of: "--seed-base64"), i + 1 < args.count,
+           let data = Data(base64Encoded: args[i + 1]) {
+            _ = try? store.importJSON(data)
+        }
         calendar.attach(to: store)
         Task { [store, notifications] in
             await notifications.refreshPermission()

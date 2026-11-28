@@ -16,10 +16,14 @@ final class CountdownStore {
     let settings: AppSettings
     let notifications: NotificationScheduler
 
+    /// The store owns its container: a ModelContext whose container is
+    /// deallocated traps on the next fetch.
+    @ObservationIgnored let container: ModelContainer
     @ObservationIgnored let context: ModelContext
     @ObservationIgnored private var rescheduleTask: Task<Void, Never>?
 
     init(container: ModelContainer, notifications: NotificationScheduler) {
+        self.container = container
         self.context = container.mainContext
         self.notifications = notifications
         self.settings = Self.loadSettings(context: container.mainContext)

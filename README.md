@@ -31,7 +31,8 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
 ```bash
 git clone https://gitlab.com/hello1530/countdown.git
 cd countdown
-swift test                         # unit tests
+swift test                         # unit + integration tests
+scripts/e2e.sh                     # end-to-end smoke tests on the real app bundle (needs Accessibility permission)
 scripts/build-app.sh --install     # builds Countdown.app, copies to /Applications, launches it
 ```
 
@@ -80,8 +81,9 @@ Sources/Countdown/
   Services/                      MinuteClock, NotificationScheduler, CalendarSync, LaunchAtLogin
   Views/                         Popover, main window, editor, settings, components
 Tests/CountdownCoreTests/        Formatter, recurrence, time zones/DST, selection, queries, transfer
-Tests/CountdownAppTests/         SwiftData mapping, notification reconcile (fake center)
+Tests/CountdownAppTests/         SwiftData mapping, notification reconcile, integration (in-memory SwiftData store)
 scripts/build-app.sh             Build, sign, install
+scripts/e2e.sh                   Launches throwaway in-memory instances with fixture data
 scripts/make-icon.swift          Regenerates the app icon
 ```
 
