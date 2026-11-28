@@ -192,6 +192,8 @@ private struct HeroCard: View {
                 }
                 Spacer(minLength: 0)
             }
+            // Leave room for the pin and "more" buttons overlaid at the top right.
+            .padding(.trailing, 56)
             Text(item.label(now: now, style: style))
                 .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                 .monospacedDigit()
@@ -281,7 +283,8 @@ private struct FooterButton: View {
     }
 }
 
-/// Shows the trailing accessory on hover or keyboard focus; always present for VoiceOver.
+/// Shows the trailing "more" menu on hover. VoiceOver and keyboard users get the
+/// same actions through the row's accessibility actions and context menu.
 private struct HoverRow<Content: View, Trailing: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var trailing: Trailing
