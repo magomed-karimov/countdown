@@ -119,3 +119,13 @@ public enum MinuteTicker {
         return Date(timeIntervalSinceReferenceDate: (floor(t / 60) + 1) * 60)
     }
 }
+
+/// The text shown in the menu bar for the selected event, or nil to show the icon.
+public enum MenuBarText {
+    public static func make(_ selection: EventOccurrence?, now: Date, style: CountdownStyle, showEmoji: Bool) -> String? {
+        guard let selection else { return nil }
+        let label = selection.label(now: now, style: style)
+        let emoji = selection.event.emoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        return showEmoji && !emoji.isEmpty ? "\(emoji) \(label)" : label
+    }
+}

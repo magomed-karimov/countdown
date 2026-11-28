@@ -54,17 +54,36 @@ struct CountdownApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let env = AppEnvironment()
 
+    /// Menu-bar text, or nil when the icon should show instead. Read in `body`,
+    /// so the scene updates each minute (MinuteClock) and on every event change.
+    private var menuBarText: String? {
+        let settings = env.store.settings
+        guard settings.showCountdownInMenuBar else { return nil }
+        let now = env.clock.now
+        return MenuBarText.make(env.store.menuBarSelection(now: now), now: now,
+                                style: settings.countdownStyle, showEmoji: settings.showEmojiInMenuBar)
+    }
+
+    private func popover() -> some View {
+        PopoverView()
+            .environment(env.store)
+            .environment(env.clock)
+            .environment(env.router)
+            .environment(env.launchAtLogin)
+            .modelContainer(env.container)
+    }
+
     var body: some Scene {
-        MenuBarExtra {
-            PopoverView()
-                .environment(env.store)
-                .environment(env.clock)
-                .environment(env.router)
-                .modelContainer(env.container)
-        } label: {
-            MenuBarLabel()
-                .environment(env.store)
-                .environment(env.clock)
+        // Title-based MenuBarExtra: the title is what VoiceOver reads for the status
+        // item, so it speaks the live countdown, not just the app name.
+        let text = menuBarText
+        MenuBarExtra(text ?? "Countdown", isInserted: .constant(text != nil)) { popover() }
+            .menuBarExtraStyle(.window)
+        // Shown when there's nothing to count down to, or the countdown text is turned off.
+        // Explicit label: otherwise VoiceOver reads the symbol's name ("Duration").
+        MenuBarExtra(isInserted: .constant(text == nil)) { popover() } label: {
+            Image(systemName: "hourglass")
+                .accessibilityLabel("Countdown")
         }
         .menuBarExtraStyle(.window)
 
@@ -87,12 +106,12 @@ struct CountdownApp: App {
         }
 
         Settings {
-            SettingsView()
+            SettingsView(style: .tabs)
                 .environment(env.store)
                 .environment(env.calendar)
                 .environment(env.launchAtLogin)
                 .environment(env.notifications)
-                .frame(width: 520, height: 560)
+                .frame(width: 520)
         }
     }
 }

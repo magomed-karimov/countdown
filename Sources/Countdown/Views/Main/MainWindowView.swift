@@ -52,7 +52,7 @@ struct MainWindowView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
             if router.section == .settings {
-                SettingsView()
+                SettingsView(style: .form)
                     .navigationTitle("Settings")
             } else {
                 EventListView(section: router.section)
@@ -93,6 +93,7 @@ struct EventListView: View {
     @State private var query = EventQuery()
     @State private var selection = Set<UUID>()
     @State private var confirmDelete: Set<UUID> = []
+    @AppStorage("eventLayout") private var layout = "gallery"
 
     var body: some View {
         let now = clock.now
@@ -111,19 +112,33 @@ struct EventListView: View {
                         Button("Add Event") { router.editing = store.newEventDraft() }
                     }
                 }
+            } else if layout == "gallery" {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 230, maximum: 320), spacing: DS.Space.l)],
+                              spacing: DS.Space.l) {
+                        ForEach(items) { item in
+                            Button { router.editing = item.event } label: {
+                                EventCard(item: item, now: now, style: style, size: .tile)
+                            }
+                            .buttonStyle(CardButtonStyle())
+                            .contextMenu { menu(for: [item.id]) }
+                            .accessibilityActions { menu(for: [item.id]) }
+                        }
+                    }
+                    .padding(DS.Space.xl)
+                    .motion(DS.Motion.change, value: items.map(\.id))
+                }
             } else {
                 List(selection: $selection) {
                     ForEach(items) { item in
-                        EventCard(item: item, now: now, style: style)
+                        MainRow(item: item, now: now, style: style)
                             .tag(item.id)
-                            .contextMenu { menu(for: [item.id]) }
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10))
+                            .listRowInsets(EdgeInsets(top: DS.Space.xs, leading: DS.Space.m,
+                                                      bottom: DS.Space.xs, trailing: DS.Space.m))
                     }
                 }
-                .listStyle(.inset)
-                .scrollContentBackground(.hidden)
-                .animation(.smooth, value: items.map(\.id))
+                .listStyle(.inset(alternatesRowBackgrounds: false))
+                .motion(DS.Motion.change, value: items.map(\.id))
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     menu(for: ids)
                 } primaryAction: { ids in
@@ -136,6 +151,14 @@ struct EventListView: View {
         .navigationSubtitle(subtitle(count: items.count))
         .searchable(text: $query.searchText, placement: .toolbar, prompt: "Search events")
         .toolbar {
+            ToolbarItem {
+                Picker("Layout", selection: $layout) {
+                    Label("Gallery", systemImage: "square.grid.2x2").tag("gallery")
+                    Label("List", systemImage: "list.bullet").tag("list")
+                }
+                .pickerStyle(.segmented)
+                .help("Show events as cards or as a list")
+            }
             ToolbarItemGroup {
                 Menu {
                     Picker("Show", selection: $query.filter) {
@@ -208,33 +231,43 @@ struct EventListView: View {
     }
 }
 
-/// Rounded card row for the main window list.
-private struct EventCard: View {
+/// Native list row: color dot, emoji, title and date, countdown and a slim progress bar.
+private struct MainRow: View {
     let item: EventOccurrence
     let now: Date
     let style: CountdownStyle
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        HStack(spacing: DS.Space.m) {
+            Circle()
+                .fill(Color(hex: item.event.colorHex))
+                .frame(width: 8, height: 8)
+                .accessibilityHidden(true)
             EventRow(item: item, now: now, style: style)
             if item.event.mode == .countdown, item.occurrence > now {
                 CountdownProgressBar(
                     fraction: ProgressCalculator.fraction(for: item.event, occurrence: item.occurrence, now: now),
                     tint: Color(hex: item.event.colorHex))
+                    .frame(width: 64)
+            } else {
+                Color.clear.frame(width: 64, height: 4)
             }
         }
-        .padding(12)
-        .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.background.secondary)
-                .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
-        }
-        .overlay(alignment: .leading) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(Color(hex: item.event.colorHex))
-                .frame(width: 3)
-                .padding(.vertical, 12)
-                .accessibilityHidden(true)
-        }
+        .padding(.vertical, DS.Space.xxs)
+    }
+}
+
+/// Cards lift slightly on hover and press; no layout shift.
+struct CardButtonStyle: ButtonStyle {
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.98 : (hovering ? 1.015 : 1)))
+            .brightness(hovering ? 0.03 : 0)
+            .onHover { hovering = $0 }
+            .motion(DS.Motion.hover, value: hovering)
+            .motion(DS.Motion.hover, value: configuration.isPressed)
     }
 }

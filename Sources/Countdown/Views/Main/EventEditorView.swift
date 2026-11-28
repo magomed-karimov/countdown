@@ -1,7 +1,7 @@
 import SwiftUI
 import CountdownCore
 
-/// Add / edit sheet. Works on a value copy and saves only on "Save".
+/// Add / edit sheet. Works on a value copy and saves only on "Add"/"Save".
 struct EventEditorView: View {
     @Environment(CountdownStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -23,30 +23,14 @@ struct EventEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            header
+            Divider()
             Form {
                 Section {
-                    HStack(spacing: 10) {
-                        Button { showEmojiPicker.toggle() } label: {
-                            EmojiBadge(emoji: event.emoji, colorHex: event.colorHex, size: 36)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Emoji: \(event.emoji). Change emoji")
-                        .popover(isPresented: $showEmojiPicker, arrowEdge: .bottom) {
-                            EmojiPicker(selection: $event.emoji)
-                        }
-                        TextField("Title", text: $event.title, prompt: Text("What are you counting down to?"))
-                            .textFieldStyle(.roundedBorder)
-                            .font(.title3)
-                            .focused($titleFocused)
-                    }
-
                     Picker("Type", selection: $event.mode) {
                         ForEach(EventMode.allCases) { Text($0.displayName).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                }
-
-                Section("When") {
                     Toggle("All day", isOn: $event.isAllDay)
                     DatePicker(event.mode == .daysSince ? "Since" : "Date",
                                selection: $event.targetDate,
@@ -59,7 +43,7 @@ struct EventEditorView: View {
                         }
                         if event.recurrence.isRecurring {
                             Stepper(value: intervalBinding, in: 1...365) {
-                                Text(event.recurrence.displayName)
+                                LabeledContent("Every", value: event.recurrence.displayName)
                             }
                             .accessibilityValue(event.recurrence.displayName)
                         }
@@ -67,92 +51,87 @@ struct EventEditorView: View {
                 }
 
                 if event.mode == .countdown {
-                    Section("Progress") {
-                        Toggle("Custom start date", isOn: $useStartDate)
-                        if useStartDate {
-                            DatePicker("Starts", selection: startDateBinding, displayedComponents: [.date, .hourAndMinute])
-                                .environment(\.timeZone, event.timeZone)
-                        } else {
-                            Text(event.recurrence.isRecurring ? "Progress runs from the previous occurrence." : "Progress runs from when the event was added.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Section("Reminders") {
+                    Section {
                         ForEach([ReminderOffset.atTime, .oneDayBefore, .oneWeekBefore]) { r in
                             Toggle(r.displayName, isOn: reminderBinding(r))
+                                .toggleStyle(.checkbox)
                         }
-                        ForEach(event.reminders.filter { if case .custom = $0 { return true } else { return false } }) { r in
+                        ForEach(customReminders) { r in
                             HStack {
-                                Text(r.displayName)
+                                Toggle(r.displayName, isOn: reminderBinding(r))
+                                    .toggleStyle(.checkbox)
                                 Spacer()
-                                Button("Remove", systemImage: "minus.circle") {
+                                Button("Remove", systemImage: "xmark.circle.fill") {
                                     event.reminders.removeAll { $0 == r }
                                 }
                                 .labelStyle(.iconOnly)
                                 .buttonStyle(.borderless)
+                                .foregroundStyle(.tertiary)
                                 .accessibilityLabel("Remove reminder \(r.displayName)")
                             }
                         }
-                        HStack {
-                            Stepper("\(customReminderValue)", value: $customReminderValue, in: 1...999)
+                        LabeledContent("Custom") {
+                            HStack(spacing: DS.Space.s) {
+                                TextField("Amount", value: $customReminderValue, format: .number)
+                                    .textFieldStyle(.roundedBorder)
+                                    .frame(width: 48)
+                                    .multilineTextAlignment(.trailing)
+                                    .labelsHidden()
+                                Picker("Unit", selection: $customReminderUnit) {
+                                    Text("minutes before").tag(1)
+                                    Text("hours before").tag(60)
+                                    Text("days before").tag(1_440)
+                                }
+                                .labelsHidden()
                                 .fixedSize()
-                            Picker("Unit", selection: $customReminderUnit) {
-                                Text("minutes").tag(1)
-                                Text("hours").tag(60)
-                                Text("days").tag(1_440)
+                                Button("Add") {
+                                    let r = ReminderOffset(minutesBefore: max(1, customReminderValue) * customReminderUnit)
+                                    if !event.reminders.contains(r) { event.reminders.append(r) }
+                                }
                             }
-                            .labelsHidden()
-                            .fixedSize()
-                            Text("before")
-                            Spacer()
-                            Button("Add") {
-                                let r = ReminderOffset(minutesBefore: customReminderValue * customReminderUnit)
-                                if !event.reminders.contains(r) { event.reminders.append(r) }
-                            }
+                        }
+                    } header: {
+                        Text("Reminders")
+                    }
+
+                    Section {
+                        Toggle("Custom start date", isOn: $useStartDate)
+                        if useStartDate {
+                            DatePicker("Starts", selection: startDateBinding, displayedComponents: [.date, .hourAndMinute])
+                                .environment(\.timeZone, event.timeZone)
+                        }
+                    } header: {
+                        Text("Progress")
+                    } footer: {
+                        if !useStartDate {
+                            Text(event.recurrence.isRecurring ? "The bar fills from the previous occurrence." : "The bar fills from when you added the event.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
 
-                Section("Appearance") {
-                    ColorSwatches(hex: $event.colorHex)
+                Section("Menu bar") {
                     Toggle("Show in menu bar", isOn: $event.showInMenuBar)
-                    Toggle("Pin to menu bar", isOn: $event.isPinned)
+                        .toggleStyle(.checkbox)
+                    Toggle("Always show this event (pin)", isOn: $event.isPinned)
+                        .toggleStyle(.checkbox)
                         .disabled(!event.showInMenuBar)
-                        .help("A pinned event always shows in the menu bar, even if another one is sooner.")
                 }
 
                 Section("Notes") {
-                    TextEditor(text: $event.notes)
-                        .frame(minHeight: 60)
-                        .font(.body)
-                        .accessibilityLabel("Notes")
+                    TextField("Notes", text: $event.notes, prompt: Text("Optional"), axis: .vertical)
+                        .lineLimit(3...6)
+                        .labelsHidden()
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
 
             Divider()
-            HStack {
-                if !event.isValid {
-                    Label(validationMessage, systemImage: "exclamationmark.triangle")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Add" : "Save") {
-                    if !useStartDate { event.startDate = nil }
-                    if !event.showInMenuBar { event.isPinned = false }
-                    if store.save(event) { dismiss() }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!event.isValid)
-            }
-            .padding(12)
+            footer
         }
-        .frame(width: 480, height: 640)
+        .frame(width: 460, height: 700)
         .onAppear { if isNew { titleFocused = true } }
         .onChange(of: event.isAllDay) { _, allDay in
             if allDay {
@@ -161,6 +140,65 @@ struct EventEditorView: View {
                 event.targetDate = cal.startOfDay(for: event.targetDate)
             }
         }
+    }
+
+    /// Emoji, title and color: the identity of the event, kept above the form.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            Text(isNew ? "New Event" : "Edit Event")
+                .font(.headline)
+            EventCard(item: EventOccurrence(event: event, occurrence: event.occurrence(onOrAfter: .now)),
+                      now: .now, style: store.settings.countdownStyle, size: .preview)
+                .accessibilityLabel("Preview: \(event.title)")
+            HStack(spacing: DS.Space.m) {
+                Button { showEmojiPicker.toggle() } label: {
+                    EventEmoji(emoji: event.emoji, size: 40)
+                        .background(Color(hex: event.colorHex).opacity(0.14),
+                                    in: RoundedRectangle(cornerRadius: DS.Radius.m, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .help("Choose emoji")
+                .accessibilityLabel("Emoji \(event.emoji). Choose emoji")
+                .popover(isPresented: $showEmojiPicker, arrowEdge: .bottom) {
+                    EmojiPicker(selection: $event.emoji)
+                }
+                TextField("Title", text: $event.title, prompt: Text("What are you counting down to?"))
+                    .textFieldStyle(.plain)
+                    .font(.title3.weight(.medium))
+                    .focused($titleFocused)
+                    .labelsHidden()
+                    .accessibilityLabel("Title")
+            }
+            ColorSwatches(hex: $event.colorHex)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var footer: some View {
+        HStack {
+            if !event.isValid {
+                Label(validationMessage, systemImage: "exclamationmark.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Cancel", role: .cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            Button(isNew ? "Add Event" : "Save") {
+                if !useStartDate { event.startDate = nil }
+                if !event.showInMenuBar { event.isPinned = false }
+                if store.save(event) { dismiss() }
+            }
+            .keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent)
+            .disabled(!event.isValid)
+        }
+        .padding(DS.Space.m)
+    }
+
+    private var customReminders: [ReminderOffset] {
+        event.reminders.filter { if case .custom = $0 { true } else { false } }
     }
 
     private var validationMessage: String {
@@ -192,26 +230,30 @@ struct EventEditorView: View {
     }
 }
 
+/// Color choices as a row of swatches with names for VoiceOver.
 private struct ColorSwatches: View {
     @Binding var hex: String
 
     var body: some View {
-        LabeledContent("Color") {
-            HStack(spacing: 6) {
-                ForEach(EventPalette.colors, id: \.hex) { c in
-                    let selected = c.hex.caseInsensitiveCompare(hex) == .orderedSame
-                    Button { hex = c.hex } label: {
-                        Circle()
-                            .fill(Color(hex: c.hex))
-                            .frame(width: 18, height: 18)
-                            .overlay(Circle().strokeBorder(.primary.opacity(selected ? 0.8 : 0), lineWidth: 2).padding(-3))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(c.name)
-                    .accessibilityAddTraits(selected ? [.isSelected] : [])
+        HStack(spacing: DS.Space.s) {
+            ForEach(EventPalette.colors, id: \.hex) { c in
+                let selected = c.hex.caseInsensitiveCompare(hex) == .orderedSame
+                Button { hex = c.hex } label: {
+                    Circle()
+                        .fill(Color(hex: c.hex))
+                        .frame(width: 16, height: 16)
+                        .padding(3)
+                        .overlay(Circle().strokeBorder(Color.primary.opacity(selected ? 0.55 : 0), lineWidth: 1.5))
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .help(c.name)
+                .accessibilityLabel(c.name)
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Color")
     }
 }
 

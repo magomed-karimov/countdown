@@ -17,8 +17,8 @@ extension Color {
     }
 }
 
-/// Preset colors with names for VoiceOver. All pass 3:1 contrast as a fill
-/// against both light and dark window backgrounds.
+/// Event colors with names for VoiceOver. Each reaches 3:1 as a fill against
+/// both light and dark window backgrounds (non-text contrast).
 enum EventPalette {
     static let colors: [(name: String, hex: String)] = [
         ("Blue", "#0A84FF"), ("Indigo", "#5E5CE6"), ("Purple", "#BF5AF2"), ("Pink", "#FF375F"),
@@ -35,80 +35,102 @@ enum EventPalette {
 struct CountdownProgressBar: View {
     let fraction: Double
     let tint: Color
+    var track: Color = Color.primary.opacity(0.1)
+    var height: CGFloat = 4
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
-                Capsule()
-                    .fill(tint.gradient)
-                    .frame(width: max(4, geo.size.width * fraction))
+        Capsule()
+            .fill(track)
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                GeometryReader { geo in
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: max(height, geo.size.width * fraction))
+                }
             }
-        }
-        .frame(height: 6)
-        .animation(.smooth(duration: 0.4), value: fraction)
-        .accessibilityElement()
-        .accessibilityLabel("Progress")
-        .accessibilityValue("\(Int((fraction * 100).rounded())) percent elapsed")
+            .motion(DS.Motion.change, value: fraction)
+            .accessibilityElement()
+            .accessibilityLabel("Progress")
+            .accessibilityValue("\(Int((fraction * 100).rounded())) percent elapsed")
     }
 }
 
-/// Emoji in a tinted rounded square.
-struct EmojiBadge: View {
+/// The event's emoji, shown as content (never as a UI icon).
+struct EventEmoji: View {
     let emoji: String
-    let colorHex: String
-    var size: CGFloat = 28
+    var size: CGFloat = DS.Size.rowEmoji
 
     var body: some View {
-        Text(emoji.isEmpty ? "📅" : emoji)
-            .font(.system(size: size * 0.58))
+        Text(emoji.trimmingCharacters(in: .whitespaces).isEmpty ? "📅" : emoji)
+            .font(.system(size: size * 0.8))
             .frame(width: size, height: size)
-            .background(Color(hex: colorHex).opacity(0.18), in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
-/// One-line event row used in the popover and main window.
+/// Small text badges shown after a title (pinned, repeating, from Calendar).
+struct EventBadges: View {
+    let event: CountdownEvent
+
+    var body: some View {
+        HStack(spacing: DS.Space.xs) {
+            if event.isPinned {
+                Image(systemName: "pin.fill").accessibilityLabel("Pinned")
+            }
+            if event.recurrence.isRecurring {
+                Image(systemName: "repeat").accessibilityLabel(event.recurrence.displayName)
+            }
+            if event.calendarItemID != nil {
+                Image(systemName: "calendar").accessibilityLabel("From Calendar")
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.tertiary)
+    }
+}
+
+/// One event row, shared by the popover and the main window.
 struct EventRow: View {
     let item: EventOccurrence
     let now: Date
     var style: CountdownStyle = .compact
-    var compact = false
+
+    private var isPast: Bool { item.event.mode == .countdown && item.occurrence < now }
 
     var body: some View {
-        HStack(spacing: 10) {
-            EmojiBadge(emoji: item.event.emoji, colorHex: item.event.colorHex, size: compact ? 24 : 30)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(item.event.title).lineLimit(1)
-                    if item.event.isPinned {
-                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(.secondary)
-                            .accessibilityLabel("Pinned")
-                    }
-                    if item.event.recurrence.isRecurring {
-                        Image(systemName: "repeat").font(.caption2).foregroundStyle(.secondary)
-                            .accessibilityLabel(item.event.recurrence.displayName)
-                    }
-                    if item.event.calendarItemID != nil {
-                        Image(systemName: "calendar").font(.caption2).foregroundStyle(.secondary)
-                            .accessibilityLabel("From Calendar")
-                    }
-                }
-                .font(compact ? .callout : .body)
-                if !compact {
-                    Text(EventDateText.string(for: item))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        HStack(spacing: DS.Space.m) {
+            EventEmoji(emoji: item.event.emoji, size: 22)
+                .frame(width: 32, height: 32)
+                .background(Color(hex: item.event.colorHex).opacity(isPast ? 0.1 : 0.18),
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            VStack(alignment: .leading, spacing: DS.Space.xxs) {
+                HStack(spacing: DS.Space.xs) {
+                    Text(item.event.title)
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                    EventBadges(event: item.event)
                 }
+                Text(EventDateText.subtitle(for: item))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Spacer(minLength: 8)
+            .layoutPriority(1)
+            Spacer(minLength: DS.Space.s)
             Text(item.label(now: now, style: style))
-                .font(compact ? .callout : .body)
+                .font(.callout.weight(.semibold))
+                .fontDesign(.rounded)
                 .monospacedDigit()
-                .foregroundStyle(item.occurrence < now && item.event.mode == .countdown ? .secondary : .primary)
+                .foregroundStyle(isPast ? .secondary : .primary)
                 .contentTransition(.numericText())
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, DS.Space.s)
+                .padding(.vertical, 3)
+                .background(Color(hex: item.event.colorHex).opacity(isPast ? 0.0 : 0.14), in: Capsule())
         }
+        .padding(.vertical, DS.Space.xs)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.accessibilityLabel(now: now))
@@ -117,8 +139,8 @@ struct EventRow: View {
 }
 
 enum EventDateText {
-    /// "Fri, 20 Mar 2026 at 09:00 (Berlin)": shown in the event's own zone, with
-    /// the zone named only when it differs from the Mac's.
+    /// "Fri 4 Dec 2026, 15:20 (Lisbon)": in the event's own zone, naming the zone
+    /// only when it differs from the Mac's.
     static func string(for item: EventOccurrence) -> String {
         let tz = item.event.timeZone
         let f = DateFormatter()
@@ -127,9 +149,30 @@ enum EventDateText {
         f.setLocalizedDateFormatFromTemplate(item.event.isAllDay ? "EEE d MMM yyyy" : "EEE d MMM yyyy jj:mm")
         var s = f.string(from: item.occurrence)
         if tz.identifier != TimeZone.current.identifier {
-            let city = tz.identifier.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? tz.identifier
-            s += " (\(city))"
+            s += " (\(cityName(tz)))"
         }
         return s
+    }
+
+    /// Shorter line for rows: drops the year when it's this year, says "Since …" for days-since events.
+    static func subtitle(for item: EventOccurrence, now: Date = .now) -> String {
+        let tz = item.event.timeZone
+        let f = DateFormatter()
+        f.timeZone = tz
+        f.locale = .current
+        let sameYear = Calendar.current.component(.year, from: item.occurrence) == Calendar.current.component(.year, from: now)
+        if item.event.mode == .daysSince {
+            f.setLocalizedDateFormatFromTemplate(sameYear ? "d MMM" : "d MMM yyyy")
+            return "Since \(f.string(from: item.event.targetDate))"
+        }
+        let date = item.event.isAllDay ? (sameYear ? "EEE d MMM" : "EEE d MMM yyyy") : (sameYear ? "EEE d MMM jj:mm" : "EEE d MMM yyyy jj:mm")
+        f.setLocalizedDateFormatFromTemplate(date)
+        var s = f.string(from: item.occurrence)
+        if tz.identifier != TimeZone.current.identifier { s += " · \(cityName(tz))" }
+        return s
+    }
+
+    static func cityName(_ tz: TimeZone) -> String {
+        tz.identifier.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? tz.identifier
     }
 }

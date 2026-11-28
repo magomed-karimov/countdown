@@ -65,3 +65,31 @@ struct EventQueryTests {
         #expect(events[0].isAllDay == false && events[0].showInMenuBar && events[0].recurrence == .none)
     }
 }
+
+@Suite("MenuBarText")
+struct MenuBarTextTests {
+    let now = date(2026, 3, 10, 9)
+
+    @Test func composesEmojiAndCountdown() {
+        let e = makeEvent(title: "Trip", target: now.addingTimeInterval(5 * 3_600 + 32 * 60))
+        let o = EventOccurrence(event: e, occurrence: e.targetDate)
+        #expect(MenuBarText.make(o, now: now, style: .compact, showEmoji: true) == "🎉 5h 32m")
+        #expect(MenuBarText.make(o, now: now, style: .compact, showEmoji: false) == "5h 32m")
+        #expect(MenuBarText.make(o, now: now, style: .detailed, showEmoji: false) == "5 hours, 32 minutes")
+    }
+
+    @Test func nothingSelectedOrHiddenGivesNil() {
+        #expect(MenuBarText.make(nil, now: now, style: .compact, showEmoji: true) == nil)
+    }
+
+    @Test func emptyEmojiDoesNotLeaveLeadingSpace() {
+        var e = makeEvent(title: "Trip", target: now.addingTimeInterval(42 * 60))
+        e.emoji = "  "
+        #expect(MenuBarText.make(EventOccurrence(event: e, occurrence: e.targetDate), now: now, style: .compact, showEmoji: true) == "42m")
+    }
+
+    @Test func daysSinceShowsDays() {
+        let e = makeEvent(title: "Quit", target: date(2026, 1, 29, 9), mode: .daysSince)
+        #expect(MenuBarText.make(EventOccurrence(event: e, occurrence: e.targetDate), now: now, style: .compact, showEmoji: false) == "40d")
+    }
+}

@@ -21,6 +21,8 @@ cp Support/Info.plist "$APP/Contents/Info.plist"
 # Copy SwiftPM resource bundles if any target defines resources.
 find "$(dirname "$BIN")" -maxdepth 1 -name '*.bundle' -exec cp -R {} "$APP/Contents/Resources/" \;
 
+# Extended attributes (Finder info, quarantine) make codesign refuse the bundle.
+xattr -cr "$APP"
 codesign --force --options runtime --timestamp=none \
   --entitlements Support/Countdown.entitlements --sign "$SIGN_ID" "$APP"
 codesign --verify --strict "$APP"

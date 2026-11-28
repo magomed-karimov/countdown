@@ -3,7 +3,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 import CountdownCore
 
+/// Settings, shown as native tabs in the Settings window (⌘,) and as one form
+/// in the main window's sidebar.
 struct SettingsView: View {
+    enum Style { case tabs, form }
+    var style: Style = .form
+
     @Environment(CountdownStore.self) private var store
     @Environment(CalendarSync.self) private var calendar
     @Environment(LaunchAtLogin.self) private var launchAtLogin
@@ -13,129 +18,29 @@ struct SettingsView: View {
     @State private var transferMessage: String?
 
     var body: some View {
-        @Bindable var settings = store.settings
-        Form {
-            Section("General") {
-                Toggle("Launch at login", isOn: Binding(
-                    get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
-                if launchAtLogin.needsApproval {
-                    Text("Approve Countdown in System Settings › General › Login Items.")
-                        .font(.caption).foregroundStyle(.secondary)
+        let settings = store.settings
+        Group {
+            switch style {
+            case .tabs:
+                TabView {
+                    page { general }.tabItem { Label("General", systemImage: "gearshape") }
+                    page { menuBar }.tabItem { Label("Menu Bar", systemImage: "menubar.rectangle") }
+                    page { reminders }.tabItem { Label("Reminders", systemImage: "bell") }
+                    page { calendarSection }.tabItem { Label("Calendar", systemImage: "calendar") }
+                    page { data }.tabItem { Label("Data", systemImage: "externaldrive") }
                 }
-                if let err = launchAtLogin.errorMessage {
-                    Text(err).font(.caption).foregroundStyle(.red)
+                .frame(minHeight: 360)
+            case .form:
+                Form {
+                    general
+                    menuBar
+                    reminders
+                    calendarSection
+                    data
                 }
-                Picker("Appearance", selection: $settings.appearanceRaw) {
-                    ForEach(AppearancePreference.allCases) { Text($0.displayName).tag($0.rawValue) }
-                }
-                TimeZonePicker(identifier: $settings.defaultTimeZoneID)
-                    .help("Used for new events.")
-            }
-
-            Section("Menu Bar") {
-                Toggle("Show countdown in menu bar", isOn: $settings.showCountdownInMenuBar)
-                Toggle("Show emoji", isOn: $settings.showEmojiInMenuBar)
-                    .disabled(!settings.showCountdownInMenuBar)
-                Picker("Format", selection: $settings.formatRaw) {
-                    ForEach(FormatPreference.allCases) { Text($0.displayName).tag($0.rawValue) }
-                }
-                if settings.format == .custom {
-                    TextField("Template", text: $settings.customTemplate, prompt: Text(CountdownStyle.defaultCustomTemplate))
-                    Text("Use {d} days, {h} hours, {m} minutes, or {D} {H} {M} for two digits. Past events show “3d ago”.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                LabeledContent("Preview") {
-                    Text(previewLabel(settings.countdownStyle)).monospacedDigit()
-                }
-            }
-
-            Section("Notifications") {
-                Toggle("Enable reminders", isOn: $settings.notificationsEnabled)
-                if notifications.permission == .denied {
-                    HStack {
-                        Label("Notifications are turned off for Countdown.", systemImage: "bell.slash")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Open System Settings") { NotificationScheduler.openSystemSettings() }
-                    }
-                }
-                LabeledContent("Default for new events") {
-                    Menu(defaultReminderSummary(settings.defaultReminderMinutes)) {
-                        ForEach([ReminderOffset.atTime, .oneDayBefore, .oneWeekBefore]) { r in
-                            Toggle(r.displayName, isOn: Binding(
-                                get: { settings.defaultReminderMinutes.contains(r.minutesBefore) },
-                                set: { on in
-                                    if on { settings.defaultReminderMinutes.append(r.minutesBefore) }
-                                    else { settings.defaultReminderMinutes.removeAll { $0 == r.minutesBefore } }
-                                }))
-                        }
-                    }
-                    .fixedSize()
-                }
-                if notifications.pendingCount > 0 {
-                    Text("\(notifications.pendingCount) reminders scheduled.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-
-            Section("Apple Calendar") {
-                Toggle("Import events from Calendar", isOn: Binding(
-                    get: { settings.calendarSyncEnabled },
-                    set: { on in toggleCalendar(on) }))
-                switch calendar.access {
-                case .denied, .restricted:
-                    HStack {
-                        Label("Calendar access is off.", systemImage: "calendar.badge.exclamationmark")
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Open Privacy Settings") { CalendarSync.openPrivacySettings() }
-                    }
-                default: EmptyView()
-                }
-                if settings.calendarSyncEnabled && calendar.access == .granted {
-                    if calendar.calendars.isEmpty {
-                        Text("No calendars found.").foregroundStyle(.secondary)
-                    }
-                    ForEach(calendar.calendars) { c in
-                        Toggle(isOn: Binding(
-                            get: { settings.selectedCalendarIDs.contains(c.id) },
-                            set: { on in
-                                if on { settings.selectedCalendarIDs.append(c.id) }
-                                else { settings.selectedCalendarIDs.removeAll { $0 == c.id } }
-                                store.settingsChanged()
-                                calendar.sync()
-                            })) {
-                            HStack(spacing: 6) {
-                                Circle().fill(Color(nsColor: c.color)).frame(width: 9, height: 9).accessibilityHidden(true)
-                                Text(c.title)
-                                Text(c.source).foregroundStyle(.secondary).font(.caption)
-                            }
-                        }
-                    }
-                    Stepper("Look ahead \(settings.calendarLookaheadDays) days",
-                            value: $settings.calendarLookaheadDays, in: 7...365, step: 7)
-                    if let last = calendar.lastSync {
-                        Text("Last updated \(last.formatted(date: .omitted, time: .shortened)). Updates automatically when Calendar changes.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
-
-            Section("Data") {
-                HStack {
-                    Button("Export JSON…", action: exportJSON)
-                    Button("Import JSON…", action: importJSON)
-                    Spacer()
-                    Button("Clear All Data…", role: .destructive) { confirmClear = true }
-                }
-                if let transferMessage {
-                    Text(transferMessage).font(.caption).foregroundStyle(.secondary)
-                }
-                Text("Everything is stored only on this Mac.")
-                    .font(.caption).foregroundStyle(.secondary)
+                .formStyle(.grouped)
             }
         }
-        .formStyle(.grouped)
         .onChange(of: settings.appearanceRaw) { store.settingsChanged() }
         .onChange(of: settings.notificationsEnabled) { store.settingsChanged() }
         .onChange(of: settings.formatRaw) { store.settingsChanged() }
@@ -166,15 +71,193 @@ struct SettingsView: View {
         }
     }
 
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Form { content() }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+    }
+
+    // MARK: Sections
+
+    @ViewBuilder
+    private var general: some View {
+        @Bindable var settings = store.settings
+        Section {
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                Toggle("Launch Countdown at login", isOn: Binding(
+                    get: { launchAtLogin.isEnabled }, set: { launchAtLogin.set($0) }))
+                    .toggleStyle(.checkbox)
+                Text(launchAtLogin.needsApproval
+                     ? "Approve Countdown in System Settings › General › Login Items."
+                     : "Starts quietly in the menu bar when you log in.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 20)
+                if let err = launchAtLogin.errorMessage {
+                    Text(err).font(.caption).foregroundStyle(.red).padding(.leading, 20)
+                }
+            }
+            Picker("Appearance", selection: $settings.appearanceRaw) {
+                ForEach(AppearancePreference.allCases) { Text($0.displayName).tag($0.rawValue) }
+            }
+            TimeZonePicker(identifier: $settings.defaultTimeZoneID)
+        } header: {
+            if style == .form { Text("General") }
+        } footer: {
+            Text("New events use this time zone.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var menuBar: some View {
+        @Bindable var settings = store.settings
+        Section {
+            Toggle("Show countdown in the menu bar", isOn: $settings.showCountdownInMenuBar)
+                .toggleStyle(.checkbox)
+            Toggle("Show the event’s emoji", isOn: $settings.showEmojiInMenuBar)
+                .toggleStyle(.checkbox)
+                .disabled(!settings.showCountdownInMenuBar)
+            Picker("Format", selection: $settings.formatRaw) {
+                ForEach(FormatPreference.allCases) { Text($0.displayName).tag($0.rawValue) }
+            }
+            if settings.format == .custom {
+                TextField("Template", text: $settings.customTemplate, prompt: Text(CountdownStyle.defaultCustomTemplate))
+            }
+            LabeledContent("Preview") {
+                Text(previewLabel(settings.countdownStyle))
+                    .monospacedDigit()
+                    .padding(.horizontal, DS.Space.s)
+                    .padding(.vertical, DS.Space.xxs)
+                    .background(DS.surface, in: RoundedRectangle(cornerRadius: DS.Radius.s))
+            }
+        } header: {
+            if style == .form { Text("Menu Bar") }
+        } footer: {
+            if settings.format == .custom {
+                Text("Use {d} days, {h} hours, {m} minutes, or {D} {H} {M} for two digits.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if !settings.showCountdownInMenuBar {
+                Text("Only the hourglass icon is shown.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var reminders: some View {
+        @Bindable var settings = store.settings
+        Section {
+            Toggle("Send reminders", isOn: $settings.notificationsEnabled)
+                .toggleStyle(.checkbox)
+            if notifications.permission == .denied {
+                LabeledContent {
+                    Button("Open System Settings") { NotificationScheduler.openSystemSettings() }
+                } label: {
+                    Label("Notifications are off for Countdown", systemImage: "bell.slash")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            VStack(alignment: .leading, spacing: DS.Space.xs) {
+                Text("For new events, remind me:")
+                ForEach([ReminderOffset.atTime, .oneDayBefore, .oneWeekBefore]) { r in
+                    Toggle(r.displayName, isOn: Binding(
+                        get: { settings.defaultReminderMinutes.contains(r.minutesBefore) },
+                        set: { on in
+                            if on { settings.defaultReminderMinutes.append(r.minutesBefore) }
+                            else { settings.defaultReminderMinutes.removeAll { $0 == r.minutesBefore } }
+                        }))
+                        .toggleStyle(.checkbox)
+                        .padding(.leading, DS.Space.s)
+                }
+            }
+            .disabled(!settings.notificationsEnabled)
+        } header: {
+            if style == .form { Text("Reminders") }
+        } footer: {
+            if notifications.pendingCount > 0 {
+                Text("\(notifications.pendingCount) reminders scheduled.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var calendarSection: some View {
+        @Bindable var settings = store.settings
+        Section {
+            Toggle("Import events from Apple Calendar", isOn: Binding(
+                get: { settings.calendarSyncEnabled }, set: { toggleCalendar($0) }))
+                .toggleStyle(.checkbox)
+            if calendar.access == .denied || calendar.access == .restricted {
+                LabeledContent {
+                    Button("Open Privacy Settings") { CalendarSync.openPrivacySettings() }
+                } label: {
+                    Label("Calendar access is off", systemImage: "calendar.badge.exclamationmark")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if settings.calendarSyncEnabled && calendar.access == .granted {
+                if calendar.calendars.isEmpty {
+                    Text("No calendars found.").foregroundStyle(.secondary)
+                }
+                ForEach(calendar.calendars) { c in
+                    Toggle(isOn: Binding(
+                        get: { settings.selectedCalendarIDs.contains(c.id) },
+                        set: { on in
+                            if on { settings.selectedCalendarIDs.append(c.id) }
+                            else { settings.selectedCalendarIDs.removeAll { $0 == c.id } }
+                            store.settingsChanged()
+                            calendar.sync()
+                        })) {
+                        HStack(spacing: DS.Space.s) {
+                            Circle().fill(Color(nsColor: c.color)).frame(width: 8, height: 8).accessibilityHidden(true)
+                            Text(c.title)
+                            Text(c.source).foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                Stepper("Look ahead \(settings.calendarLookaheadDays) days",
+                        value: $settings.calendarLookaheadDays, in: 7...365, step: 7)
+            }
+        } header: {
+            if style == .form { Text("Apple Calendar") }
+        } footer: {
+            Group {
+                if let last = calendar.lastSync, settings.calendarSyncEnabled {
+                    Text("Updated \(last.formatted(date: .omitted, time: .shortened)). Changes in Calendar sync automatically.")
+                } else {
+                    Text("Countdown asks for Calendar access only when you turn this on. Nothing leaves your Mac.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var data: some View {
+        Section {
+            LabeledContent("Backup") {
+                HStack {
+                    Button("Export…", action: exportJSON)
+                    Button("Import…", action: importJSON)
+                }
+            }
+            LabeledContent("Reset") {
+                Button("Delete All Events…", role: .destructive) { confirmClear = true }
+            }
+        } header: {
+            if style == .form { Text("Data") }
+        } footer: {
+            Text(transferMessage ?? "Events are stored only on this Mac. Exports are plain JSON.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Actions
+
     private func previewLabel(_ style: CountdownStyle) -> String {
         let now = Date.now
         return CountdownFormatter.string(target: now.addingTimeInterval(5 * 3_600 + 32 * 60), now: now,
                                          timeZone: .current, style: style)
-    }
-
-    private func defaultReminderSummary(_ minutes: [Int]) -> String {
-        if minutes.isEmpty { return "None" }
-        return minutes.sorted().map { ReminderOffset(minutesBefore: $0).displayName }.joined(separator: ", ")
     }
 
     private func toggleCalendar(_ on: Bool) {

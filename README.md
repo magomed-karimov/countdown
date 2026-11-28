@@ -6,6 +6,14 @@ A small, native macOS menu-bar app that shows how long until your next event, ri
 
 Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifications. No third-party dependencies. MIT licensed.
 
+<p>
+  <img src="docs/screenshots/popover-light.png" width="300" alt="Menu-bar popover in light mode">
+  <img src="docs/screenshots/popover-dark.png" width="300" alt="Menu-bar popover in dark mode">
+</p>
+<p>
+  <img src="docs/screenshots/main-dark.png" width="620" alt="Main window gallery of event cards">
+</p>
+
 ## Features
 
 - **Menu-bar countdown** for your next event, updated on each minute boundary and right after sleep, clock or time-zone changes. The nearest upcoming event is shown by default; **pin** an event to always show it.
@@ -16,8 +24,9 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
 - **Main window**: Upcoming / Today / Past / All / Archived / Settings, with search, filter, sort, multi-select, duplicate and delete.
 - **Apple Calendar import** (optional): you choose the calendars, and imports update when Calendar changes. Access is requested only when you turn the option on.
 - **Reminders**: at the event time, 1 day before, 1 week before, or custom offsets. Reminder identifiers are deterministic, so a reminder is never duplicated.
-- **Settings**: launch at login, menu-bar display, format, default time zone, appearance, notifications, calendar sync, JSON export/import, and clear all data (with confirmation).
-- **Accessible**: VoiceOver labels ("Trip, in 5 hours, 32 minutes"), full keyboard use (⌘N, ⌘O, ⌘,, ⌘Q, ⌫), Dynamic Type-friendly text styles, and system colors in light and dark mode.
+- **Settings** (tabbed, native checkboxes): launch at login (also in the popover's ⚙ menu), menu-bar display, format, default time zone, appearance, notifications, calendar sync, JSON export/import, and clear all data (with confirmation).
+- **Colored event cards** with large rounded numbers. Each card color is darkened just enough to keep white text at WCAG 4.5:1 or better, whatever color you pick.
+- **Accessible**: the menu-bar item's title is the live countdown, so VoiceOver reads it; VoiceOver labels ("Trip, in 5 hours, 32 minutes"), full keyboard use (⌘N, ⌘O, ⌘,, ⌘Q, ⌫), Dynamic Type-friendly text styles, and system colors in light and dark mode.
 
 ## Requirements
 
@@ -32,6 +41,7 @@ Built with Swift 6, SwiftUI (`MenuBarExtra`), SwiftData, EventKit and UserNotifi
 git clone https://gitlab.com/hello1530/countdown.git
 cd countdown
 swift test                         # unit + integration tests
+SNAPSHOT_DIR=/tmp/shots swift test --filter Snapshot   # render every screen to PNG (light + dark)
 scripts/e2e.sh                     # end-to-end smoke tests on the real app bundle (needs Accessibility permission)
 scripts/build-app.sh --install     # builds Countdown.app, copies to /Applications, launches it
 ```
