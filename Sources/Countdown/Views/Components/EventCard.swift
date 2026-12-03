@@ -27,6 +27,8 @@ struct EventCard<Accessory: View>: View {
     let now: Date
     var style: CountdownStyle = .compact
     var size: Size = .tile
+    /// Overrides the small label at the top (the popover passes "Next up" / "Coming up").
+    var captionOverride: String? = nil
     @ViewBuilder var accessory: Accessory
 
     @Environment(\.colorScheme) private var scheme
@@ -36,11 +38,12 @@ struct EventCard<Accessory: View>: View {
     private var isPast: Bool { item.event.mode == .countdown && item.occurrence < now }
 
     private var caption: String {
+        if let captionOverride { return captionOverride }
         switch item.event.mode {
         case .daysSince: return "Days since"
         case .countdown:
             if isPast { return CountdownFormatter.calendarDays(from: item.occurrence, to: now, timeZone: item.event.timeZone) == 0 ? "Today" : "Past" }
-            return size == .hero ? "Next up" : (item.event.recurrence.isRecurring ? item.event.recurrence.displayName : "Countdown")
+            return size == .hero ? "Upcoming" : (item.event.recurrence.isRecurring ? item.event.recurrence.displayName : "Countdown")
         }
     }
 
@@ -135,7 +138,8 @@ struct EventCard<Accessory: View>: View {
 }
 
 extension EventCard where Accessory == EmptyView {
-    init(item: EventOccurrence, now: Date, style: CountdownStyle = .compact, size: Size = .tile) {
-        self.init(item: item, now: now, style: style, size: size) { EmptyView() }
+    init(item: EventOccurrence, now: Date, style: CountdownStyle = .compact, size: Size = .tile,
+         captionOverride: String? = nil) {
+        self.init(item: item, now: now, style: style, size: size, captionOverride: captionOverride) { EmptyView() }
     }
 }

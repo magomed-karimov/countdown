@@ -6,3 +6,6 @@ DerivedData/
 xcuserdata/
 .swiftpm/
 *.xcodeproj/project.xcworkspace/xcuserdata/
+# iCloud Drive conflict copies ("File 2.swift") when the repo lives in ~/Documents
+* [0-9].*
+* [0-9]

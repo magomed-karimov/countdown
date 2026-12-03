@@ -60,6 +60,18 @@ public enum EventSelector {
         return pairs.max(by: { $0.occurrence < $1.occurrence })
     }
 
+    /// Small label above the popover's big card. "Next up" only for the soonest
+    /// upcoming countdown: rotation may show a later one, which is "Coming up".
+    public static func heroCaption(for item: EventOccurrence, events: [CountdownEvent], now: Date) -> String {
+        if item.event.mode == .daysSince { return "Days since" }
+        if item.occurrence < now {
+            return CountdownFormatter.calendarDays(from: item.occurrence, to: now, timeZone: item.event.timeZone) == 0 ? "Today" : "Past"
+        }
+        if item.event.isPinned { return "Pinned" }
+        let soonest = groups(from: events, now: now).upcoming.first
+        return soonest?.id == item.id ? "Next up" : "Coming up"
+    }
+
     static func isUpcomingOrToday(_ o: EventOccurrence, now: Date) -> Bool {
         o.occurrence >= now || CountdownFormatter.calendarDays(from: o.occurrence, to: now, timeZone: o.event.timeZone) == 0
     }
