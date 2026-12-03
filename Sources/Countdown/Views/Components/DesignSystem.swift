@@ -24,6 +24,8 @@ enum DS {
         static let rowEmoji: CGFloat = 24
         static let heroEmoji: CGFloat = 34
         static let popoverWidth: CGFloat = 340
+        /// The popover's list scrolls past this, keeping the popover short.
+        static let popoverListMaxHeight: CGFloat = 240
     }
 
     enum Motion {
