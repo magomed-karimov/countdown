@@ -46,14 +46,14 @@ struct EventCard<Accessory: View>: View {
 
     private var numberSize: CGFloat {
         switch size {
-        case .hero: 46
+        case .hero: 38
         case .tile: 34
         case .preview: 30
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: size == .hero ? DS.Space.m : DS.Space.s) {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .center, spacing: DS.Space.s) {
                 Text(caption.uppercased())
                     .font(.caption2.weight(.semibold))
@@ -103,7 +103,7 @@ struct EventCard<Accessory: View>: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(size == .hero ? DS.Space.l : DS.Space.m + DS.Space.xxs)
+        .padding(DS.Space.m + DS.Space.xxs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: size == .hero ? nil : (size == .tile ? 168 : 132))
         .fixedSize(horizontal: false, vertical: size == .hero)

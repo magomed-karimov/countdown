@@ -12,6 +12,8 @@ struct PopoverView: View {
     @Environment(\.openSettings) private var openSettings
 
     @State private var confirmDelete: CountdownEvent?
+    /// Measured height of the lists, so the scroll area gets a real height.
+    @State private var listHeight: CGFloat = 0
 
     var body: some View {
         let now = clock.now
@@ -21,8 +23,9 @@ struct PopoverView: View {
                                                 interval: store.settings.rotationInterval)
             .map { EventOccurrence(event: $0.event, occurrence: $0.event.occurrence(onOrAfter: now)) }
         let style = store.settings.countdownStyle
-        let upcoming = Array(groups.upcoming.filter { $0.id != selection?.id }.prefix(5))
-        let past = Array(groups.past.filter { $0.id != selection?.id }.prefix(3))
+        // Every upcoming countdown (the list scrolls), and the few most recent past ones.
+        let upcoming = groups.upcoming.filter { $0.id != selection?.id }
+        let past = Array(groups.past.filter { $0.id != selection?.id }.prefix(5))
 
         VStack(spacing: 0) {
             if let selection {
@@ -57,9 +60,14 @@ struct PopoverView: View {
                     }
                     .padding(.horizontal, DS.Space.s)
                     .padding(.bottom, DS.Space.m)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 }
-                .frame(maxHeight: 280)
+                // A bare ScrollView has no height of its own, and the menu-bar window
+                // can be sized to the minimum, which hid the list entirely. Give it the
+                // content's height, capped so the popover stays short; beyond that it scrolls.
+                .frame(height: min(max(listHeight, 1), DS.Size.popoverListMaxHeight))
                 .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(listHeight > DS.Size.popoverListMaxHeight ? .visible : .hidden)
             }
 
             Divider()

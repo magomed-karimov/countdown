@@ -33,6 +33,16 @@ struct SnapshotTests {
         return (store, MinuteClock(), Router(), CalendarSync(), LaunchAtLogin(), notifications)
     }
 
+    /// The size the menu-bar window would actually give this view: its minimum.
+    func minimumSize<V: View>(_ view: V) -> CGSize {
+        let hc = NSHostingController(rootView: view)
+        _ = hc.view
+        hc.view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        hc.view.layoutSubtreeIfNeeded()
+        return hc.sizeThatFits(in: .zero)
+    }
+
     func render<V: View>(_ view: V, size: CGSize, name: String) throws {
         for (scheme, suffix) in [(ColorScheme.light, "light"), (.dark, "dark")] {
             let host = NSHostingView(rootView: view.environment(\.colorScheme, scheme)
@@ -57,7 +67,8 @@ struct SnapshotTests {
         let (store, clock, router, _, _, _) = try makeEnvironment()
         try render(PopoverView().environment(store).environment(clock).environment(router)
                     .environment(LaunchAtLogin()).environment(RotationClock()),
-                   size: CGSize(width: 340, height: 560), name: "popover")
+                   size: minimumSize(PopoverView().environment(store).environment(clock).environment(router)
+                    .environment(LaunchAtLogin()).environment(RotationClock())), name: "popover")
     }
 
     @Test func mainWindow() throws {
