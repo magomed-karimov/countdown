@@ -131,3 +131,27 @@ struct RotationPausedTests {
         #expect(MenuBarRotation.current(from: [a, b], now: later, slotDate: date(2026, 3, 10, 9), interval: nil)?.event.title == "B")
     }
 }
+
+@Suite("Hero caption")
+struct HeroCaptionTests {
+    let now = date(2026, 3, 10, 9)
+
+    @Test func soonestIsNextUpLaterIsComingUp() {
+        let a = makeEvent(title: "A", target: date(2026, 3, 11))
+        let b = makeEvent(title: "B", target: date(2026, 4, 1))
+        let all = [a, b]
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: a, occurrence: a.targetDate), events: all, now: now) == "Next up")
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: b, occurrence: b.targetDate), events: all, now: now) == "Coming up")
+    }
+
+    @Test func pinnedDaysSincePastAndToday() {
+        let p = makeEvent(title: "P", target: date(2026, 4, 1), isPinned: true)
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: p, occurrence: p.targetDate), events: [p], now: now) == "Pinned")
+        let s = makeEvent(title: "S", target: date(2025, 1, 1), mode: .daysSince)
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: s, occurrence: s.targetDate), events: [s], now: now) == "Days since")
+        let t = makeEvent(title: "T", target: date(2026, 3, 10, 7))
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: t, occurrence: t.targetDate), events: [t], now: now) == "Today")
+        let old = makeEvent(title: "O", target: date(2026, 2, 1))
+        #expect(EventSelector.heroCaption(for: EventOccurrence(event: old, occurrence: old.targetDate), events: [old], now: now) == "Past")
+    }
+}

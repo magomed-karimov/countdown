@@ -64,13 +64,20 @@ SKIP=0
 # macOS 27.2+ no longer exposes third-party menu-bar items to the Accessibility
 # API. Probe once; if they're hidden, menu-bar checks are reported as SKIPPED
 # (never as passed).
-probe_pid() { open -n -g "$APP" --args --in-memory; sleep 2; pgrep -n -f "$BIN"; }
+probe_pid() { open -n -g "$APP" --args --in-memory; sleep 2; pgrep -n -f "$BIN" || true; }
 pp=$(probe_pid)
+if [[ -z "$pp" ]]; then
+  echo "FAIL  probe: the app did not launch"; exit 1
+fi
 if osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pp) to get title of menu bar item 1 of menu bar 2" >/dev/null 2>&1; then
   MENUBAR_AX=1
-else
+elif osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pp) to get name of menu bar item 1 of menu bar 1" >/dev/null 2>&1; then
+  # Accessibility works (the app's own menus are readable) but the status item isn't exposed.
   MENUBAR_AX=0
   echo "NOTE  menu-bar items are not exposed to Accessibility on this macOS ($(sw_vers -productVersion)); menu-bar checks will be SKIPPED"
+else
+  echo "FAIL  Accessibility access is not available to this terminal (System Settings › Privacy & Security › Accessibility)"
+  kill "$pp" 2>/dev/null || true; exit 1
 fi
 kill "$pp" 2>/dev/null || true
 
@@ -150,4 +157,5 @@ if [[ "$faults" == 0 && "$crashes" == 0 ]]; then echo "PASS  E5 no faults or cra
 else echo "FAIL  E5 faults=$faults crashes=$crashes"; FAIL=$((FAIL+1)); fi
 
 echo "E2E: $PASS passed, $FAIL failed, $SKIP skipped"
+(( SKIP > 0 )) && echo "WARNING: $SKIP checks were skipped; they did not run, so they are not covered."
 [[ $FAIL == 0 ]]

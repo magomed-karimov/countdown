@@ -30,7 +30,8 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             if let selection {
                 // Not a Button: the card holds its own pin and "more" buttons.
-                EventCard(item: selection, now: now, style: style, size: .hero) {
+                EventCard(item: selection, now: now, style: style, size: .hero,
+                          captionOverride: EventSelector.heroCaption(for: selection, events: store.events, now: now)) {
                     IconButton(selection.event.isPinned ? "Unpin from menu bar" : "Pin to menu bar",
                                systemImage: selection.event.isPinned ? "pin.fill" : "pin") {
                         store.togglePin(selection.event.id)
@@ -65,7 +66,11 @@ struct PopoverView: View {
                 // A bare ScrollView has no height of its own, and the menu-bar window
                 // can be sized to the minimum, which hid the list entirely. Give it the
                 // content's height, capped so the popover stays short; beyond that it scrolls.
-                .frame(height: min(max(listHeight, 1), DS.Size.popoverListMaxHeight))
+                // Until measured, start from an estimate so the popover doesn't open
+                // with a 1pt list and then jump.
+                .frame(height: min(listHeight > 0 ? listHeight
+                                   : Self.estimatedListHeight(upcoming: upcoming.count, past: past.count),
+                                   DS.Size.popoverListMaxHeight))
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollIndicators(listHeight > DS.Size.popoverListMaxHeight ? .visible : .hidden)
             }
@@ -89,6 +94,13 @@ struct PopoverView: View {
         } message: {
             Text("This can’t be undone.")
         }
+    }
+
+    /// Rough height of the lists before they are measured (row ≈ 44pt).
+    static func estimatedListHeight(upcoming: Int, past: Int) -> CGFloat {
+        func section(_ n: Int) -> CGFloat { n == 0 ? 0 : 22 + CGFloat(n) * 44 }
+        let gap: CGFloat = upcoming > 0 && past > 0 ? DS.Space.l : 0
+        return section(upcoming) + section(past) + gap + DS.Space.m
     }
 
     private func section(_ title: String, _ items: [EventOccurrence], now: Date, style: CountdownStyle) -> some View {

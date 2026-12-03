@@ -14,6 +14,15 @@ mkdir -p "$OUT_DIR"
 APP="$OUT_DIR/Countdown.app"
 SIGN_ID="${SIGN_ID:--}"   # "-" = ad-hoc. Set SIGN_ID="Developer ID Application: …" to sign for distribution.
 
+# iCloud Drive can leave "Name 2.swift" conflict copies next to sources; they
+# break the build with duplicate declarations. Stop early with a clear message.
+dupes=$(find Sources Tests -name '* [0-9].swift' 2>/dev/null || true)
+if [[ -n "$dupes" ]]; then
+  echo "Duplicate copies found (likely iCloud Drive); remove them first:" >&2
+  echo "$dupes" >&2
+  exit 1
+fi
+
 swift build -c "$CONFIG" --product Countdown
 BIN="$(swift build -c "$CONFIG" --show-bin-path)/Countdown"
 
